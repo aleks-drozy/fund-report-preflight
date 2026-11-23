@@ -376,3 +376,48 @@ Size: `.\demo.cmd counts` printed 888 Java lines before this module and 1293 aft
 in 200 lines; this is the smallest version that keeps a failure case for every check with logic of its own. With
 the other budgets in `docs/BUILD_PLAN.md` unchanged the plan now adds up to 2,733 lines before the test engineer,
 above the 2,550 target and 517 under the cap. Left for the manager.
+
+### D8. Module 2: filing model and `validate` command (worker, 2026-11-23)
+
+`preflight.model` gains `ReportRecord`, `Filing`, `FilingResult` and `Filings.read(Path, SchemaSet)`, and `Main`
+gains `validate <file>`. `Filings.read` follows spec section 5.1 steps 1 to 3: `SecureXml.parse` (a DOCTYPE is
+refused before anything else is read), the kind from the root element, `ReportingMemberState` from the root, then
+`SchemaSet.validate` against the kind's XSD. With schema errors the result holds them and no filing; with none it
+holds the filing and an empty error list.
+
+Choices:
+
+- `FilingResult(kind, memberState, errors, Optional<Filing> filing)` carries the kind and member state as well, so
+  module 7's verdict table can show them for a file that fails the schema. "Errors or a filing, never both" is kept
+  by `Filings.read`, the only place that builds one; a check in the record's constructor was left out to stay
+  nearer the line budget. Both lists are copied with `List.copyOf` where they are built.
+- A root element other than `AIFReportingInfo` or `AIFMReportingInfo` is refused
+  (`refused: root element <name> is neither AIFReportingInfo nor AIFMReportingInfo`, exit 2): without a kind there
+  is no XSD to validate against. A file that is not well-formed or cannot be read stays a refusal, as `SecureXml`
+  reports it since step 2.
+- Records are the root's direct `AIFRecordInfo` or `AIFMRecordInfo` children, numbered from 1 in file order;
+  `CancellationAIFRecordInfo` and `CancellationAIFMRecordInfo` are not records. The name is the record's own
+  `AIFName` or `AIFMName` child, which the XSD requires, so a name nested deeper (the feeder fund names in the ESMA
+  AIF sample's first record) is never read.
+- `validate` prints `<file>: <kind>, member state <state>, <n> schema errors against ESMA XSD v1.2` (singular for
+  1), then one indented line per error: `line <l>, column <c>: <validator message>`. The file is printed as given
+  with forward slashes. Exit 0 with no schema errors, 1 with any, 2 for bad usage (no file, or more than one) or a
+  refusal. When the schema folder cannot be read (run from another folder) it prints a one-line hint and exits 2.
+- `MainTest`: the four existing tests now share a small `run` helper that returns the exit code and the output;
+  their assertions are unchanged, and the bad-usage test also runs `validate` with no file and with two files.
+  `AsciiOutputTest.COMMANDS` gains `validate fixtures/base/aif-base.xml` and `validate` with no file.
+- Open point for review, not changed here: `SchemaSet` (step 2) does not set a locale for the validator's
+  messages, which are the JDK's own, so on a machine with another default locale they may not be English (not
+  checked).
+- Not here: `XmlSecurityTest` and `fixtures/security/` (test engineer).
+
+Build: `.\mvnw.cmd -B verify` exit 0, BUILD SUCCESS, 43 tests run, 0 failures, 0 errors, 0 skipped (`FilingsTest`
+5, `MainTest` 7). `java src\main\java\preflight\Main.java validate fixtures\base\aif-base.xml` prints
+`fixtures/base/aif-base.xml: AIF, member state IE, 0 schema errors against ESMA XSD v1.2` and exits 0.
+
+Size: `.\demo.cmd counts` printed 1293 Java lines before this module and 1475 after (cap 3250), so the module is
+182 lines against its budget of 120. Per file (non-blank, non-comment): `Main` 38 to 67, `MainTest` 42 to 81,
+`FilingsTest` 66, `Filings` 33, `FilingResult` 6, `Filing` 5, `ReportRecord` 4. A first version was 224 lines;
+it was cut by dropping the records' constructors and a helper, and by shorter assertions, keeping a test for every
+exit code and every refusal. With the other budgets unchanged the plan now adds up to 2,795 lines before the test
+engineer, 455 under the cap. Left for the manager.

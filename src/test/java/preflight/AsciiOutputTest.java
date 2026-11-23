@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class AsciiOutputTest {
 
     private static final List<List<String>> COMMANDS = List.of(List.of(), List.of("demo"), List.of("counts"),
-            List.of("no-such-command"));
+            List.of("no-such-command"), List.of("validate", "fixtures/base/aif-base.xml"), List.of("validate"));
 
     @Test
     void everyCommandPrintsOnlyAscii() {
