@@ -123,3 +123,57 @@ Acceptance criterion 19 expects `git ls-files --eol schema samples/esma` to show
 file, and the spec's layout puts a `SOURCE.md` in both folders. So `.gitattributes` gains two lines after the
 skeleton step's lines, `schema/esma-v1.2/SOURCE.md -text` and `samples/esma/SOURCE.md -text`, and both files are
 written with CRLF endings. The ESMA files themselves are unchanged (same SHA-256 as the saved archive copies).
+
+## Oracle step
+
+### O1. Folder made by the manager (build step 2, 2026-11-23)
+
+Before: `ls -la /c/scratch/round2-oracle/` listed only `defined-terms-check` and `failover-bench`;
+`C:\scratch\round2-oracle\fund-report-preflight` did not exist, so nothing was renamed.
+
+Commands, in Git Bash, with the repo at commit fd61abb and a clean working tree:
+
+```
+R=/c/Users/Alex/Projects/fund-report-preflight; O=/c/scratch/round2-oracle/fund-report-preflight; S=/c/scratch/round2-sources/data-reporting
+mkdir -p $O/fixtures/base $O/schema/esma-v1.2 $O/catalogue $O/sources/cbi $O/sources/esma
+cp $R/fixtures/base/aif-base.xml $R/fixtures/base/aifm-base.xml $O/fixtures/base/
+cp $R/schema/esma-v1.2/AIFMD_DATAIF_V1.2.xsd $R/schema/esma-v1.2/AIFMD_DATMAN_V1.2.xsd $R/schema/esma-v1.2/AIFMD_REPORTING_DataTypes_V1.2.xsd $O/schema/esma-v1.2/
+cp $R/catalogue/codes.csv $R/catalogue/fields.csv $O/catalogue/
+cp $S/cbi/caf-cam-errors-csv/List_of_all_CAF_Errors_AIF_.csv $S/cbi/caf-cam-errors-csv/List_of_all_CAM_Errors_AIFM_.csv $O/sources/cbi/
+cp $S/esma-aifmd-it-guidance-rev6/csv-it-guidance/Technical_guidance_AIF_file.csv $S/esma-aifmd-it-guidance-rev6/csv-it-guidance/Technical_guidance_AIFM_file.csv $O/sources/esma/
+```
+
+Then `BRIEF.md` was written into the folder with an editor. It holds what spec section 8 step 1 lists: the
+`expected.csv` format, the coverage definition (one fail fixture per group code, `fields` the group range), the
+file budget (at most 60 XML files, at least one fail fixture per code, the pass and boundary cases B1 to B19 of
+`docs/FIXTURES_AND_COVERAGE.md`), and the rule that every edit is made at the field's own path from `fields.csv`.
+It also holds the `cofire.csv` format, the labels, the XSD types to respect, what `oracle/NOTES.md` must hold, and
+the spec's wording rules for anything that comes back into the repo. It tells the author to work only in that
+folder and not to open this repo. No source code and no tests were given.
+
+Listing after (byte sizes from `wc -c`):
+
+```
+   10791  ./BRIEF.md
+   18796  ./catalogue/codes.csv
+   11426  ./catalogue/fields.csv
+   13599  ./fixtures/base/aif-base.xml
+    2584  ./fixtures/base/aifm-base.xml
+   18824  ./schema/esma-v1.2/AIFMD_DATAIF_V1.2.xsd
+   13403  ./schema/esma-v1.2/AIFMD_DATMAN_V1.2.xsd
+  199757  ./schema/esma-v1.2/AIFMD_REPORTING_DataTypes_V1.2.xsd
+  120832  ./sources/cbi/List_of_all_CAF_Errors_AIF_.csv
+    9176  ./sources/cbi/List_of_all_CAM_Errors_AIFM_.csv
+   16844  ./sources/esma/Technical_guidance_AIFM_file.csv
+  191283  ./sources/esma/Technical_guidance_AIF_file.csv
+```
+
+Before that listing, one line of `BRIEF.md` was corrected to give the exact XSD types of the percentage fields
+(read from the data types XSD). The copies from the repo have the same SHA-256 as the committed files
+(`sha256sum`).
+
+Files the oracle author must write, relative to that folder: `fixtures/codes/<CODE>/fail-NN.xml` and
+`pass-NN.xml`, `fixtures/codes/expected.csv`, `catalogue/cofire.csv`, `oracle/NOTES.md`.
+
+Still to record here by the orchestrator: the listing after the author's run, the copy-back command and the commit
+hash of `test: paired fixtures and co-firing table from the oracle step`.
