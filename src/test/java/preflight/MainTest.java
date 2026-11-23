@@ -1,6 +1,7 @@
 package preflight;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -22,18 +23,31 @@ class MainTest {
         }
     }
 
+    /** The demo's whole output, made by running the demo and read through before it was committed. */
+    private static final Path GOLDEN = Path.of("src", "test", "resources", "demo-report.txt");
+
     @Test
-    void demoPrintsOneLineAndExitsZero() {
+    void theDemoPrintsTheGoldenReportWritesItAndIsWhatNoCommandRuns() throws IOException {
         Run run = run("demo");
         assertEquals(0, run.code());
-        assertEquals(Main.DEMO_LINE, run.printed().strip());
+        assertEquals(normalised(Files.readString(GOLDEN, StandardCharsets.UTF_8)), normalised(run.printed()));
+        // the report written in UTF-8 is the report printed, without the line that names it
+        assertEquals(normalised(run.printed()), Files.readString(Main.REPORT, StandardCharsets.UTF_8)
+                + "\nWritten: report/preflight.txt\n");
+        assertEquals(run.printed(), run().printed());
     }
 
     @Test
-    void noCommandRunsTheDemo() {
-        Run run = run();
-        assertEquals(0, run.code());
-        assertEquals(Main.DEMO_LINE, run.printed().strip());
+    void checkExitsOneWhenAFileHasAContentErrorZeroWhenNoneDoesAndTwoWhenOneIsRefused(@TempDir Path tmp)
+            throws IOException {
+        Run fails = run("check", "samples\\demo\\demo-fund-with-findings.xml");
+        assertEquals(1, fails.code());
+        assertTrue(fails.lines().get(3).contains(" VALID    FAILS 4 PUBLISHED CHECKS ("), fails.printed());
+        assertEquals(0, run("check", "samples/demo/demo-fund-clean.xml", "samples/demo/demo-manager-clean.xml").code());
+        String doctype = copyOfAifBase(tmp, "<AIFReportingInfo ", "<!DOCTYPE AIFReportingInfo>\n<AIFReportingInfo ");
+        Run refused = run("check", "samples/demo/demo-fund-clean.xml", doctype);
+        assertEquals(2, refused.code());
+        assertEquals(List.of("check: " + normalised(doctype) + ": refused: DOCTYPE not allowed"), refused.lines());
     }
 
     @Test
@@ -46,7 +60,7 @@ class MainTest {
     @Test
     void anUnknownCommandOrAValidateWithoutOneFileIsBadUsage() {
         for (String[] args : List.of(new String[] {"nonsense"}, new String[] {"validate"},
-                new String[] {"validate", "a.xml", "b.xml"})) {
+                new String[] {"validate", "a.xml", "b.xml"}, new String[] {"check"}, new String[] {"sample", "x"})) {
             Run run = run(args);
             assertEquals(2, run.code(), List.of(args).toString());
             assertEquals(Main.USAGE, run.printed().strip());
@@ -91,5 +105,10 @@ class MainTest {
         Path file = dir.resolve("copy.xml");
         Files.writeString(file, text.replace(from, to), StandardCharsets.UTF_8);
         return file.toString();
+    }
+
+    /** The text with no carriage returns and forward slashes only, so it compares the same on every system. */
+    private static String normalised(String text) {
+        return text.replace("\r", "").replace('\\', '/');
     }
 }

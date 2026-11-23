@@ -15,6 +15,6 @@ public interface Rule {
     /** The published codes this family reports. */
     List<String> codes();
 
-    /** What one record of a schema-valid filing fails, in document order; empty when it fails nothing. */
+    /** What one record of a filing that passes the schema fails, in document order; empty when it fails nothing. */
     List<Finding> check(Filing filing, ReportRecord record, CodeCatalogue codes, FieldMap fields);
 }

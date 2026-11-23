@@ -1,11 +1,18 @@
 package preflight;
 
+import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import preflight.model.FilingResult;
 import preflight.model.Filings;
 import preflight.report.Counts;
+import preflight.report.FileResult;
+import preflight.report.SampleOutput;
+import preflight.report.TextReport;
 import preflight.xml.RefusedInputException;
 import preflight.xml.SchemaError;
 import preflight.xml.SchemaSet;
@@ -13,10 +20,9 @@ import preflight.xml.SchemaSet;
 /** Command line entry point. The demo scripts start this file with the JDK source launcher. */
 public final class Main {
 
-    static final String DEMO_LINE = "Fund Report Pre-flight skeleton: build and demo wiring only, no checks yet."
-            + " Not affiliated with ESMA or the Central Bank of Ireland, not a compliance tool.";
-    static final String USAGE = "usage: [demo] | counts | validate <file>";
+    static final String USAGE = "usage: [demo] | check <file>... | validate <file> | sample verdicts|findings | counts";
     static final Path SCHEMA_DIR = Path.of("schema", "esma-v1.2");
+    static final Path REPORT = Path.of("report", "preflight.txt");
 
     private Main() {
     }
@@ -31,15 +37,38 @@ public final class Main {
 
     /** Runs one command and returns the exit code: 0 success, 1 failed check, 2 bad usage. No command is demo. */
     static int run(String[] args, PrintStream out) {
-        if (args.length == 0 || args[0].equals("demo")) {
-            out.println(DEMO_LINE);
-            return 0;
-        }
-        if (args[0].equals("counts")) {
+        String command = args.length == 0 ? "demo" : args[0];
+        if (command.equals("counts")) {
             return counts(out);
         }
-        if (args[0].equals("validate") && args.length == 2) {
+        if (command.equals("validate") && args.length == 2) {
             return validate(args[1], out);
+        }
+        boolean demo = command.equals("demo");
+        try {
+            // demo is parts 1 to 4 and 6 of the spec's demo; check prints the same report on the files it is given
+            if (demo || command.equals("check") && args.length > 1) {
+                List<String> files = demo ? SampleOutput.DEMO_FILES : List.of(args).subList(1, args.length);
+                List<FileResult> results = FileResult.checkAll(files);
+                String report = TextReport.format(results);
+                out.print(report);
+                if (!demo) {
+                    // exit 1 when any file fails the schema or has a content error
+                    return results.stream().anyMatch(result -> result.verdict().startsWith("FAILS")) ? 1 : 0;
+                }
+                Files.createDirectories(REPORT.getParent());
+                Files.writeString(REPORT, report, StandardCharsets.UTF_8);
+                out.print("\nWritten: report/preflight.txt\n");
+                return 0;
+            }
+            if (command.equals("sample") && args.length == 2 && List.of("verdicts", "findings").contains(args[1])) {
+                out.print(args[1].equals("verdicts") ? SampleOutput.verdicts() : SampleOutput.findings());
+                return 0;
+            }
+        } catch (RefusedInputException | IOException | UncheckedIOException e) {
+            // a refused file, or (run from another folder) a schema or catalogue file not found
+            out.println(command + ": " + e.getMessage().replace('\\', '/'));
+            return 2;
         }
         out.println(USAGE);
         return 2;

@@ -699,3 +699,103 @@ Size: `.\demo.cmd counts` printed 2296 Java lines before this module and 2402 af
 lines against its ceiling of 110, all in `SumRule`. A first version was 120 lines (2416, over the ceiling); it was
 cut before commit by nesting `SumSpec`, one-line bodies for `fieldRange` and the ID range, and a shorter
 common-path loop. 4 lines of the module's ceiling are left unused.
+
+### D13. Module 7: verdicts, text report, demo files and command line (worker, 2026-11-23)
+
+New in `preflight.report`: `Verdict` (`of`, `label`, `checked`), `record FileResult(String file, FileKind kind,
+String memberState, List<SchemaError> errors, List<Finding> findings, String verdict)` with
+`FileResult.checkAll(List<String> files)`, `TextReport` (`format`, `table`, `findings`) and `SampleOutput`
+(`DEMO_FILES`, `verdicts()`, `findings()`). `Main` gains the real `demo`, `check <file>...` and
+`sample verdicts|findings`. New data: the three files in `samples/demo` and the golden report
+`src/test/resources/demo-report.txt`. Cut at the checkpoint (D11) and not built: `FindingsCsv`, `--csv`,
+`report/findings.csv` and `FindingsCsvTest`; criterion 12 is not run.
+
+Choices:
+
+- Verdicts use the wording and singular forms of spec section 5.4. FAILS counts distinct codes with a published
+  severity of Content error, so one code reported twice counts once. "n WARNINGS" counts distinct codes whose
+  published severity is Warning only: a Notification or None finding (None is shown as INFO) is listed but not
+  counted, so a file whose only finding is CAM-002 (None) reads "NO CONTENT ERRORS IN THE CHECKS RUN, 0 WARNINGS".
+- The note after each verdict, "(n of 183 published codes checked; see COVERAGE.md)", comes from
+  `Verdict.checked(CodeCatalogue)`: n is the number of distinct codes with a row IMPLEMENTED or PARTIAL, and 183 the
+  number of distinct codes in `catalogue/codes.csv`. With the RANK family cut the demo prints 21 of 183.
+  `COVERAGE.md` is written by module 8.
+- `TextReport.format(List<FileResult>)` keeps the spec's signature. The catalogue is needed for the note, so the
+  verdict with its note is made in `FileResult.checkAll`, which loads the catalogue, and carried in the record's
+  `verdict` component (a component the spec's table does not name). `check` exits 1 when any verdict starts FAILS.
+- `FileResult.checkAll` loads the schemas and both catalogues from the repo root, reads each file, runs
+  `RuleSet.check` only on a file that passes the schema, sorts the findings by record, code and field (a stable
+  sort, so CAF-004 reported twice on field 7 keeps the rule's order) and the results by file path, shown with
+  forward slashes. A refused file stops the run before anything is printed: the refusal is thrown again with the
+  file in front, and `Main` prints `check: <file>: refused: <reason>` and exits 2.
+- Report layout: the header line of spec section 10 part 1, a blank line, the table (FILE as wide as the longest
+  path, KIND, STATE, SCHEMA as VALID or INVALID, VERDICT with its note), the ESMA sample note when any file path
+  starts `samples/esma/`, then one block per file headed `FINDINGS <file>`. A block holds the member-state note when
+  the member state is not IE (the spec's "header for a file"), then the schema errors with line and column, or
+  "no findings in the checks run", or for each finding one line `record <n> <name> | <code> | field <field> |
+  <label> | <element path>` and two lines `what is wrong:` and `fix:`. So every field of a finding is shown, the
+  element path included, with the file in the block's header line.
+- The demo checks the five files of `SampleOutput.DEMO_FILES` in sorted order, so the blocks run: the clean fund
+  file, the findings file (part 3), the clean manager file, then the ESMA manager and fund samples (part 4). Part 6 is
+  a blank line and `Written: report/preflight.txt`. The file holds the printed report without those two lines,
+  written as UTF-8. Report lines end in a line feed on every system (`TextReport` builds them with `\n` and `Main`
+  prints the report with `print`); usage and error lines still use `println`.
+- If the schema folder or a catalogue file is not found (run from another folder), `demo`, `check` and `sample`
+  print `<command>: <exception message>` and exit 2. The demo scripts change to the repo root first.
+- Demo files, made with `sed` from the base filings (checked with `diff` against the base): `demo-fund-clean.xml`
+  changes only the fund name (FICTIONAL DEMO FUND A); `demo-manager-clean.xml` only the manager name (FICTIONAL DEMO
+  MANAGER); `demo-fund-with-findings.xml` has the fund name FICTIONAL DEMO FUND B and four edits in three families:
+  the fund LEI (field 24) in lower case (CAF-013, the capital-letters fix), the prime broker LEI (field 46) with its
+  last digit changed from 8 to 9 (CAF-028, the check-digit text), the share class ISIN (field 35) with its check
+  digit changed from 6 to 7 (CAF-017), and fields 79, 81 and 83 at 33.33 with 80 at 0, so fields 78 to 85 add up to
+  99.99 (CAF-057, the 33.33 x 3 case). The prime broker edit goes beyond the brief so that the golden report also
+  pins the check-digit text and path that the removed `LeiRuleTest` asserted. Sizes from `wc -c`: 13,601, 13,609 and
+  2,584 bytes. `BaseFilingTest` validates them against XSD v1.2 and `SyntheticLabelTest` checks their labels.
+- The five phrases of criterion 11 are written only in `VerdictTest`; a whole-word, any-case grep of `src`,
+  `samples`, `catalogue`, `docs`, `fixtures`, `oracle`, `DECISIONS.md` and `NOTICE.md` finds them in no other file.
+  Module 4's `Rule.java` had one of them inside a javadoc comment; the comment was reworded (no code changed).
+
+Tests (spec section 11 minimums only, D11):
+
+- `preflight.report.VerdictTest` (criterion 11): each severity's label; one code twice and a Warning give
+  "FAILS 1 PUBLISHED CHECK"; two codes give the plural; Warning, Notification and None counts; no findings; schema
+  errors decide first, singular "1 error". A second test runs the forbidden-phrase pattern over
+  `TextReport.format` on the demo's five files (the demo prints that report and one fixed line; `check` prints the
+  same report on the files it is given) and shows the pattern catching two planted phrases but not "already".
+  Module 8 should add the `coverage` output to this scan.
+- `MainTest`: the two demo tests are replaced by one golden test: the demo exits 0, its output equals
+  `src/test/resources/demo-report.txt` with carriage returns removed and backslashes turned into forward slashes,
+  `report/preflight.txt` equals the output without the last line, and no command prints the same as `demo`. The
+  golden file was made by running `java src/main/java/preflight/Main.java demo` and removing carriage returns, then
+  read line by line before commit: the SUM totals add up, the LEI and ISIN texts and element paths are the rules'
+  own, and the ESMA sample findings are those the scratch run in D12 printed. One new case covers `check`: exit 1
+  and a FAILS verdict for the findings file (given with backslashes), 0 for the two clean files, 2 with the refusal
+  line for a copy of the AIF base with a DOCTYPE. The usage test adds `check` with no file and `sample x`.
+- `AsciiOutputTest.COMMANDS` adds `check` on the findings file, `sample verdicts` and `sample findings`.
+  `FixturePathCaseTest.DATA_FILES` adds the three demo files and the golden file.
+
+Smallest honest version: a first complete version was 322 net lines, over the ceiling of 230 (D11). It was cut
+before commit, in steps of 273, 250 and 240 lines, to 230:
+
+- `VerdictTest` no longer runs `check` on every XML file under `fixtures/codes`; it scans the report on the demo's
+  files. That covers the LEI, ISIN and SUM texts and the ESMA sample findings, but not the PERIOD texts.
+- `MainTest` has no case for exit 1 on a schema failure or exit 0 on a file with a Warning only; `VerdictTest`
+  covers the verdicts behind them. Checked by hand in PowerShell instead:
+  `java src\main\java\preflight\Main.java check fixtures\codes\CAF-204\pass-01.xml` exits 0 with
+  "NO CONTENT ERRORS IN THE CHECKS RUN, 1 WARNING", and `check` on a copy of the AIF base with period type Q5 in
+  `C:\scratch\fund-m7` exits 1 with "FAILS THE ESMA SCHEMA (2 errors)" and both errors at line 9, column 48.
+- The "run it from the repo root" hint for `demo`, `check` and `sample`, a pluralising helper (inlined), a separate
+  report method in `Main` (inlined into `run`), and an `AsciiOutputTest` entry for `check` with no file (the usage
+  line is already covered).
+
+Build: `.\mvnw.cmd -B verify` exit 0, BUILD SUCCESS, 67 tests run, 0 failures, 0 errors, 1 skipped
+(`InceptionDateTest`). `.\demo.cmd` exits 0 and prints the header line first.
+`java src\main\java\preflight\Main.java check samples\demo\demo-fund-with-findings.xml` exits 1 with the verdict
+"FAILS 4 PUBLISHED CHECKS (21 of 183 published codes checked; see COVERAGE.md)", and
+`java src\main\java\preflight\Main.java check samples\demo\demo-fund-clean.xml samples\demo\demo-manager-clean.xml`
+exits 0.
+
+Size: `.\demo.cmd counts` printed 2402 Java lines before this module and 2632 after (cap 3250), so the module is 230
+lines against its ceiling of 230, with none left. Per file (non-blank lines that are not comment lines, before and
+after): `Verdict` 37, `FileResult` 41, `TextReport` 49, `SampleOutput` 17, `VerdictTest` 42, `Main` 67 to 93,
+`MainTest` 81 to 95, `AsciiOutputTest` 23 to 25, `FixturePathCaseTest` 69 to 71.
