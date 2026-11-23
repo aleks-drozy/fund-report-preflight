@@ -421,3 +421,86 @@ Size: `.\demo.cmd counts` printed 1293 Java lines before this module and 1475 af
 it was cut by dropping the records' constructors and a helper, and by shorter assertions, keeping a test for every
 exit code and every refusal. With the other budgets unchanged the plan now adds up to 2,795 lines before the test
 engineer, 455 under the cap. Left for the manager.
+
+### D9. Module 3: code catalogue, `CatalogueCheck` and check digits (worker, 2026-11-23)
+
+`catalogue/codes.csv` now lists all 183 published codes in 279 rows (one per code and field ID). The 212 new rows
+for the other 157 codes were written by a scratch program in `C:\scratch\fund-m3` (not committed) from the saved
+CBI CSVs and a list of own-words reasons and summaries, in the order of the published list. The 67 rows from step 2
+are unchanged and in place: `git diff` shows 212 insertions and no deletion. Code added: `PublishedSeverity`,
+`Status`, `CodeRow` and `CodeCatalogue` (`load`, `rows`, `codes` sorted, `severity`) in `preflight.catalogue`;
+`Lei.checkDigitsValid` and `Isin.checkDigitValid` in `preflight.check`; `tools/CatalogueCheck.java`.
+
+Choices:
+
+- The status is written `NOT_CHECKED` in the CSV, the enum constant's name, so `Status.valueOf` reads it.
+- Reasons, decided from each control text: 34 codes (89 rows) `REFERENCE_DATA`, 123 codes (123 rows) `NOT_BUILT`,
+  counted with `cut` and `uniq` over the file. `REFERENCE_DATA` where the control needs the ESMA register, the
+  reference table of countries, currencies or markets, or another filing. Calls that needed judgement:
+  - CAF-009 (EEA flag against the domicile) needs a list of which countries are in the EEA: `REFERENCE_DATA`.
+  - CAF-134 to CAF-138 (monthly figures): which months a period type may report could be checked in one file, but
+    "once per calendar year" needs the AIF's other filings: `REFERENCE_DATA`.
+  - CAM-010: "given only when the market code type is MIC" could be checked in one file, but the MIC must also be in
+    the reference table of markets: `REFERENCE_DATA`.
+  - CAF-205 and CAM-025 compare the fund's reporting code with the manager's, which is in another filing:
+    `REFERENCE_DATA`.
+  - CAF-008: its published control text reads like a copy slip (it is about a period end date, while the message
+    and the field name are about the AIF national code and an AIF reference table), so the reason follows the
+    message and field name: `REFERENCE_DATA`.
+  - The LEI check digit codes on other fields (CAF-076, CAF-093, CAF-114, CAF-120, CAF-126, CAF-140, CAF-142) are
+    `NOT_BUILT`: `Lei.checkDigitsValid` would serve them, but their fields have no path in `fields.csv`.
+- Every new row has an own-words summary (no comma, no quote), so the coverage table can say what each unchecked
+  code is about, although the spec requires one only for IMPLEMENTED, PARTIAL and SCHEMA rows. A scratch program
+  compared each summary with the CBI CSV text: after three summaries were reworded, none shares a run of eight words
+  with it, and only one step-2 row (left unchanged) shares a run of seven. The runs of six words left are short
+  phrases that name a table, a register or a field (for example "in the reference table of countries" and "when the
+  market code type is").
+- Field IDs are copied as published, slips included: CAF-217 to CAF-219 are published with field ID 20 although
+  their field names are the risk measure buckets. `CatalogueCheck` compares facts, so the file keeps them.
+- CAM-016 is one row with an empty field ID; CAF-011 is `NOT_BUILT` (the hand-written slot of module 4).
+- `FieldMapTest.everyFieldOfAnImplementedCodeHasAPath` is now `everyFieldOfACodeWithARuleHasAPath`: it reads
+  through `CodeCatalogue` and checks every row with a non-empty `rule_id`, so the 26 codes stay checked while modules
+  4 to 6 change their status. `CodeCatalogueTest` checks that every IMPLEMENTED or PARTIAL row has a `rule_id`, so the
+  new scope is never narrower than the old one.
+- `CodeCatalogueTest` cannot check "only codes from the CBI list" against the list itself, because the CBI CSVs are
+  not in the repo. It checks 183 distinct codes, 162 `CAF-nnn` and 21 `CAM-nnn`, and the kind each prefix names;
+  `CatalogueCheck` (criterion 10) compares every code, field ID and severity with the saved list.
+- `Lei.checkDigitsValid` follows spec section 6 as written: 20 capital letters or digits, letters as 10 to 35,
+  remainder 1 under 97. It does not also require digits in positions 19 and 20; the XSD pattern does, so a
+  schema-valid file never has letters there. A scratch sweep over the four ESMA sample LEIs gave 1,440 same-class
+  substitutions all failing and 10 of 1,360 cross-class substitutions passing; requiring digits in the last two
+  positions would have made it 7. The sweeps in the repo are the test engineer's.
+- `Isin.checkDigitValid` accepts only the XSD's shape (two capital letters, nine capital letters or digits, one
+  digit) and does not check the country prefix. Both functions test the shape with an ASCII pattern before
+  `Character.digit`, which on its own would accept other scripts' digits; each test has such a case.
+- The display labels and the "counts toward FAILS" rule of spec section 5.4 were in a first version of
+  `PublishedSeverity` and were cut for size; they belong to module 7's `Verdict` and `VerdictTest`.
+- `CatalogueCheck` has its own RFC 4180 reader (spec section 5.3), reads every `*.csv` file in the folder, skips each
+  file's first row and every row whose fields are all empty, trims the code, field ID and severity, and treats a
+  missing trailing column as empty. It compares the two sides as lists, taking out one copy per match, so a row
+  listed twice shows as a difference. Exit 0 for `MATCH` or `SKIPPED: CBI CSV folder not found`, 1 with
+  differences, 2 without one argument or when `catalogue/codes.csv` is not found (run from another folder).
+
+Check runs (scratch, not committed), from the repo root in Git Bash:
+
+- `java tools/CatalogueCheck.java /c/scratch/round2-sources/data-reporting/cbi/caf-cam-errors-csv`:
+  `MATCH: 279 rows of code, field ID and severity agree`, exit 0.
+- A copy of that folder in `C:\scratch\fund-m3\cbi-altered` with one code renamed and one severity changed: four
+  lines (two only in the CBI CSVs, two only in `catalogue/codes.csv`), exit 1.
+- A folder that does not exist: `SKIPPED: CBI CSV folder not found`, exit 0.
+- One step-2 row appended a second time to `catalogue/codes.csv`: one line, only in `catalogue/codes.csv`, exit 1.
+  The file was then restored from a copy and compared byte for byte with `cmp`.
+
+Build: `.\mvnw.cmd -B verify` exit 0, BUILD SUCCESS, 53 tests run, 0 failures, 0 errors, 0 skipped
+(`CodeCatalogueTest` 5, `LeiTest` 2, `IsinTest` 3). From PowerShell,
+`java tools\CatalogueCheck.java C:\scratch\round2-sources\data-reporting\cbi\caf-cam-errors-csv` prints the same
+`MATCH` line.
+
+Size: `.\demo.cmd counts` printed 1475 Java lines before this module and 1823 after (cap 3250), so the module is 348
+lines against its budget of 260. Per file (non-blank lines that are not comment lines, counted with `grep`):
+`CatalogueCheck` 95, `CodeCatalogueTest` 78, `CodeCatalogue` 49, `IsinTest` 31, `Isin` 26, `LeiTest` 26,
+`PublishedSeverity` 22, `Lei` 17, `CodeRow` 5, `Status` 2, and `FieldMapTest` 94 to 91. A first version was 397
+lines; it was cut by dropping the section 5.4 labels, by comparing with list removal instead of a merge walk, by a
+shorter CSV loop and by merging two LEI tests. The tool alone needs its own CSV reader (spec section 5.3). With the
+other budgets unchanged the plan now adds up to 2,883 lines before the test engineer, 367 under the cap. Left for
+the manager.

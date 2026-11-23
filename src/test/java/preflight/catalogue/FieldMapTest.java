@@ -21,9 +21,6 @@ import preflight.xml.SecureXml;
 /** catalogue/fields.csv: every path resolves, no two fields share a path, and same-named fields stay apart. */
 class FieldMapTest {
 
-    private static final List<String> CODES_HEADER = List.of("code", "file_kind", "field_id", "published_severity",
-            "status", "reason", "rule_id", "summary");
-
     private static FieldMap fields;
     private static final Map<FileKind, List<Element>> RECORDS = new EnumMap<>(FileKind.class);
 
@@ -85,12 +82,12 @@ class FieldMapTest {
     }
 
     @Test
-    void everyFieldOfAnImplementedCodeHasAPath() throws Exception {
+    void everyFieldOfACodeWithARuleHasAPath() throws Exception {
+        // scoped by rule_id, not by status, so the 26 codes stay checked while modules 4 to 6 change their status
         List<String> missing = new ArrayList<>();
-        for (List<String> row : Csv.readTable(Path.of("catalogue", "codes.csv"), CODES_HEADER)) {
-            boolean inScope = row.get(4).equals("IMPLEMENTED") || row.get(4).equals("PARTIAL");
-            if (inScope && fields.paths(FileKind.valueOf(row.get(1)), row.get(2)).isEmpty()) {
-                missing.add(row.get(0) + " field " + row.get(2));
+        for (CodeRow row : CodeCatalogue.load(Path.of("catalogue", "codes.csv")).rows()) {
+            if (!row.ruleId().isEmpty() && fields.paths(row.kind(), row.fieldId()).isEmpty()) {
+                missing.add(row.code() + " field " + row.fieldId());
             }
         }
         assertEquals(List.of(), missing);
