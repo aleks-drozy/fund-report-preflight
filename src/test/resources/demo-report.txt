@@ -50,4 +50,7 @@ FINDINGS samples/esma/AIFSample.xml
     what is wrong: The percentages in fields 150-151 (150=0, 151=5.41) add up to 5.41, not exactly 100 (this tool's assumption: no tolerance is published).
     fix: Correct the percentages so that they add up to exactly 100. A field left out counts as 0.
 
+21 of 183 published codes checked in full, 0 in part, 0 enforced by the ESMA schema (each shown by a fixture), 162 not checked (34 of them need reference data held by the regulator)
+full list: COVERAGE.md
+
 Written: report/preflight.txt

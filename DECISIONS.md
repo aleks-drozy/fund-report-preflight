@@ -799,3 +799,119 @@ Size: `.\demo.cmd counts` printed 2402 Java lines before this module and 2632 af
 lines against its ceiling of 230, with none left. Per file (non-blank lines that are not comment lines, before and
 after): `Verdict` 37, `FileResult` 41, `TextReport` 49, `SampleOutput` 17, `VerdictTest` 42, `Main` 67 to 93,
 `MainTest` 81 to 95, `AsciiOutputTest` 23 to 25, `FixturePathCaseTest` 69 to 71.
+
+### D14. Module 8: coverage command, `COVERAGE.md` and README (worker, 2026-11-23)
+
+New: `preflight.report.CoverageReport` (`format(CodeCatalogue)` and `summary(CodeCatalogue)`),
+`CodeCatalogue.rowsOf(code)`, `Main coverage [--write <file>]`, demo part 5, `COVERAGE.md` (written by
+`.\demo.cmd coverage --write COVERAGE.md`), `README.md`, and the tests `CoverageTest`, `ReadmeBlocksTest` and
+`ReadmeFirstScreenTest`. In the test helper `preflight.rules.RuleTesting`: `triggered(Filing)` and the membership
+change `afterMembershipChange(code, path)`.
+
+Choices:
+
+- `CoverageReport.format` takes the catalogue only: there is no `catalogue/schema-evidence.csv` (D11). `COVERAGE.md` is
+  a `# Coverage` title, the summary line of spec section 5.3, then a table with one row per code in code order: code,
+  file kind, field IDs joined with ", " ("none published" for CAM-016), the published severity, the status written
+  with a space (`NOT CHECKED`), the reason as in the CSV, and the summary (a `|` in it would be escaped; none has one).
+  The summary line sits above the table so a reader of the file sees it first.
+- Every figure in the summary line is a number of codes, taken from each code's first row. `CoverageTest` fails when
+  the rows of one code differ in status or reason, so the first row speaks for the code. The reference-data figure
+  counts NOT_CHECKED codes whose reason is `REFERENCE_DATA`. The line printed now:
+  `21 of 183 published codes checked in full, 0 in part, 0 enforced by the ESMA schema (each shown by a fixture), 162
+  not checked (34 of them need reference data held by the regulator)`.
+- `coverage --write <file>` writes the file and prints the same text, with no extra line, so the output of either
+  form equals `COVERAGE.md`. Any other arguments are bad usage (exit 2); the usage line names the command.
+- Demo part 5 is a blank line, the summary line and `full list: COVERAGE.md`, printed before
+  `Written: report/preflight.txt`. `report/preflight.txt` keeps the three lines, because the written report is
+  everything printed before that last line, as `MainTest` already checks. The golden
+  `src/test/resources/demo-report.txt` gains exactly those three lines (`diff` against a fresh demo run showed
+  nothing else).
+- `CoverageTest` is in package `preflight` so it can run `Main.run` with `coverage` and compare the output with
+  `COVERAGE.md` (carriage returns removed, since git may check `.md` files out with CRLF). For this `RuleTesting`
+  became public (the class, `CODES`, `FIELDS`, `read`, `triggered` and `afterMembershipChange`); its other helpers
+  stay package-private.
+- How `CoverageTest` decides a pair is covered, all from the files: the rows of `fixtures/codes/expected.csv` are
+  grouped by fixture, and a fixture "triggers exactly its rows" when the set of (code, fields) pairs that every built
+  rule reports on it equals the set of its rows (a `none` row means the empty set). A (code, field ID) pair is covered
+  when (a) a fail fixture that triggers exactly its rows has a row naming the code with its fields (the field ID, or
+  first-last of the code's field IDs in published order), (b) every fixture in the code's own folder, pass fixtures
+  included, triggers exactly its rows (the "required pass fixture passes" part of section 5.3), and (c) for a group
+  code, the membership change on that field makes the rules report the code with the range. A fixture with a row for
+  a code that is not built (the RANK rows) does not trigger exactly its rows, so it covers nothing.
+- Then: every row of an IMPLEMENTED code must be covered; a PARTIAL code needs a covered row, an open row, and its
+  reason naming every open field ID as a whole number (so 21 is not found inside 211); any SCHEMA row fails (D11);
+  NOT_CHECKED rows need nothing. On this repo: 62 IMPLEMENTED rows of 21 codes, all covered; the membership change
+  ran on 50 fields of 9 group codes (counted with `awk` over `catalogue/codes.csv`); every one of the 58 fixtures in
+  `expected.csv` was run. No PARTIAL code exists, so the PARTIAL and SCHEMA branches are shown on a made-up catalogue
+  in a temporary folder inside the same test, which also shows the summary counting codes, not rows.
+- The membership change takes a path, not a field ID, so the test engineer's `SumFieldMembershipTest` can call the
+  same helper at a colliding path (for example field 150's path for CAF-109) and there is no second copy. It reads a
+  fresh AIF base filing, raises the number at the path by 1 (by 2 for CAF-204, accepted 99 to 101) in memory, and
+  returns every pair the rules then report. It fails with an exception when the base has no element at the path.
+  `CoverageTest` calls it at the field's path in `catalogue/fields.csv`: every field of a group code has exactly one
+  path there (field 60 has five, but CAF-039 is a one-field code and needs no membership change).
+- Both tests of `CodeCatalogueTest` moved into `CoverageTest` unchanged except that they read `RuleTesting.CODES`:
+  `all183PublishedCodesAreListedWithTheKindTheirPrefixNames`, as the brief says, and
+  `statusReasonRuleAndSummaryFitTogether` too, which saved that class's own imports and loader against the ceiling.
+  `CodeCatalogueTest.java` was then deleted, so neither test exists twice and neither was weakened.
+- `PairedFixtureTest` now calls the shared `RuleTesting.triggered` instead of its own copy; its checks are unchanged.
+- `AsciiOutputTest.COMMANDS` adds `coverage`; the forbidden-phrase scan in `VerdictTest` adds the coverage table
+  (criterion 11 names `coverage`); `FixturePathCaseTest.DATA_FILES` adds `COVERAGE.md` and `README.md`.
+- README (spec section 12): written from a template whose four blocks a scratch script in `C:\scratch\fund-m8` (not
+  committed) filled from `sample verdicts`, `sample findings`, `counts` and the summary line of `coverage`.
+  `ReadmeBlocksTest` checks that each of the four is a fenced block of the README, byte for byte. Any later change to
+  the Java line count must refresh the README's `counts` block, or `ReadmeBlocksTest` fails (that is its job). No
+  code count is typed in README prose: counts appear only in the blocks the commands print. The first screen is the
+  title, the first line, the not-affiliated line, the verdict and findings blocks, the "what this shows" lines and the
+  role line from spec section 12 item 5, a draft for Alex to confirm. It describes the four families built and says
+  the RANK family, the SCHEMA evidence fixtures and the findings CSV were cut for size. The field 214 and 215 slips
+  were read from the rows for those fields in the saved ESMA field guide CSV, and the H1 2029 line from the saved
+  text of ESMA's final report on integrated reporting. The demo and baseline medians are marked pending until
+  `evidence/timings.txt` exists (docs step). "How the tests were checked" names `LeiTest` and `IsinTest` as they are
+  now (sample identifiers and hand-worked cases); the check-digit sweeps, `SumBoundaryTest` and
+  `SumFieldMembershipTest` are the test engineer's, and the docs step should add them to that section once they exist.
+- `ReadmeFirstScreenTest`: the first screen is the text above the first line that starts `## `; code blocks and
+  heading lines are not prose; a sentence ends at `.`, `!` or `?` followed by space, at a blank line or at a list
+  item; words are split on spaces. A test count is digits followed by "test", "tests" or "JUnit tests", or the words
+  "tests run", anywhere in the README, case ignored. The coverage line is found on the first screen by its phrase
+  "published codes checked in full".
+- Criterion 25 check: `NOTICE.md`, `schema/esma-v1.2/SOURCE.md` and `samples/esma/SOURCE.md` each contain
+  "not endorsed by ESMA" (`grep -c`). `NOTICE.md`'s disclaimer for `catalogue/fields.csv` had a full stop added inside
+  each of its two quotes; both were removed, so the text inside the ASCII quotes now matches the saved legal notice
+  word for word. `LICENSE`, `COVERAGE.md`, `DECISIONS.md` and `.github/workflows/ci.yml` exist, and
+  `java tools\JavaCheck.java` exits 0. This file holds the checkpoint count (D11), the base filing sizes (D2), the
+  oracle step record (O1 to O3) and the disagreement log, which has no entries: no oracle row has disagreed with a
+  rule (O2, D10, D12), and `CoverageTest` ran every fixture here without a mismatch.
+
+Check run (not committed): a copy of the tree in `C:\scratch\fund-m8\teeth` with `SumRule` made to ignore field 217
+and CAF-002's row set to IMPLEMENTED. `CoverageTest` failed with `CAF-002 IMPLEMENTED: not covered [5], CAF-133
+IMPLEMENTED: not covered [217], CAF-204 IMPLEMENTED: not covered [211, 212, 213, 214, 215, 216, 217]`, and its
+`COVERAGE.md` test failed too (the catalogue had changed). `PairedFixtureTest` had one failure, but CAF-133 field 217
+was caught only by the membership change. The copy was deleted afterwards.
+
+Build: `.\mvnw.cmd -B verify` exit 0, BUILD SUCCESS, 71 tests run, 0 failures, 0 errors, 1 skipped
+(`InceptionDateTest`). `CoverageTest` 4 (two of them moved from `CodeCatalogueTest`, which had 2), `ReadmeBlocksTest`
+1, `ReadmeFirstScreenTest` 1. `.\demo.cmd coverage` exits 0 and its third line is the summary line, equal to line 3
+of `COVERAGE.md`.
+
+Size: `.\demo.cmd counts` printed 2632 Java lines before this module and 2832 after (cap 3250), so the module is 200
+lines against its ceiling of 200, with none left. Per file (non-blank lines that are not comment lines, before and
+after): `CoverageTest` 126, `CoverageReport` 34, `ReadmeFirstScreenTest` 37, `ReadmeBlocksTest` 21, `Main` 93 to 107,
+`RuleTesting` 52 to 65, `CodeCatalogue` 49 to 52, `VerdictTest` 42 to 44, `PairedFixtureTest` 119 to 112,
+`CodeCatalogueTest` 43 to 0 (deleted after its tests moved). A first complete version was 2915 (283 lines). It was
+cut before commit, in steps of 2872, 2841 and 2832:
+
+- `CoverageReport` reads each code's rows through the new `CodeCatalogue.rowsOf` instead of a map of first rows.
+- `coverage --write` prints no "Written:" line, and `CoverageTest` compares `COVERAGE.md` with the output of
+  `coverage` alone, so `--write` has no test of its own (it writes the same text to a file).
+- The membership change is made at the field's first path in `catalogue/fields.csv` (each group field has one), and
+  the helper fails instead of returning nothing when the base lacks the element.
+- `ReadmeFirstScreenTest` finds prose with two replacements instead of a line loop.
+- `statusReasonRuleAndSummaryFitTogether` moved with the 183-codes test, and `PairedFixtureTest` uses the shared
+  `triggered`.
+- The made-up catalogue and the made-up README checks are in the same test methods as the real ones, so each class
+  has one method fewer.
+
+With the ceilings in D11 the test engineer (220) and the reviews and fixer (80) bring the plan to 3,132, 118 under the
+cap.

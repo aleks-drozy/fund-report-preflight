@@ -20,9 +20,9 @@ No ESMA logo is used anywhere in this repository.
 technical guidance spreadsheet) and the XSD above, rearranged into a table. It is transformed material, so it
 carries the disclaimer that ESMA's legal notice asks for:
 
-'This document has been drafted using material downloaded from ESMA's website.'
+'This document has been drafted using material downloaded from ESMA's website'
 'ESMA does not endorse this publication and in no way is liable for copyright or other intellectual property
-rights infringements nor for any damages caused to third parties through this publication.'
+rights infringements nor for any damages caused to third parties through this publication'
 
 ## Central Bank of Ireland codes
 

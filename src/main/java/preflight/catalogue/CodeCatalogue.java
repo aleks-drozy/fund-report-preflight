@@ -51,6 +51,11 @@ public final class CodeCatalogue {
         return List.copyOf(codes);
     }
 
+    /** The rows of one code in file order (published order); empty for a code not in the table. */
+    public List<CodeRow> rowsOf(String code) {
+        return rows.stream().filter(row -> row.code().equals(code)).toList();
+    }
+
     /** The published severity of a code; a code not in the table is an IllegalArgumentException. */
     public PublishedSeverity severity(String code) {
         for (CodeRow row : rows) {

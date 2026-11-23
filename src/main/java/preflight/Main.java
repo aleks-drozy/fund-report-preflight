@@ -7,9 +7,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import preflight.catalogue.CodeCatalogue;
 import preflight.model.FilingResult;
 import preflight.model.Filings;
 import preflight.report.Counts;
+import preflight.report.CoverageReport;
 import preflight.report.FileResult;
 import preflight.report.SampleOutput;
 import preflight.report.TextReport;
@@ -20,9 +22,11 @@ import preflight.xml.SchemaSet;
 /** Command line entry point. The demo scripts start this file with the JDK source launcher. */
 public final class Main {
 
-    static final String USAGE = "usage: [demo] | check <file>... | validate <file> | sample verdicts|findings | counts";
+    static final String USAGE = "usage: [demo] | check <file>... | validate <file> | coverage [--write <file>]"
+            + " | sample verdicts|findings | counts";
     static final Path SCHEMA_DIR = Path.of("schema", "esma-v1.2");
     static final Path REPORT = Path.of("report", "preflight.txt");
+    static final Path CODES = Path.of("catalogue", "codes.csv");
 
     private Main() {
     }
@@ -56,9 +60,21 @@ public final class Main {
                     // exit 1 when any file fails the schema or has a content error
                     return results.stream().anyMatch(result -> result.verdict().startsWith("FAILS")) ? 1 : 0;
                 }
+                // part 5: the coverage summary line, which the written report keeps too
+                String part5 = "\n" + CoverageReport.summary(CodeCatalogue.load(CODES)) + "\nfull list: COVERAGE.md\n";
+                out.print(part5);
                 Files.createDirectories(REPORT.getParent());
-                Files.writeString(REPORT, report, StandardCharsets.UTF_8);
+                Files.writeString(REPORT, report + part5, StandardCharsets.UTF_8);
                 out.print("\nWritten: report/preflight.txt\n");
+                return 0;
+            }
+            if (command.equals("coverage") && (args.length == 1 || args.length == 3 && args[1].equals("--write"))) {
+                // --write prints the same text it writes, so COVERAGE.md is the output of either form
+                String table = CoverageReport.format(CodeCatalogue.load(CODES));
+                if (args.length == 3) {
+                    Files.writeString(Path.of(args[2]), table, StandardCharsets.UTF_8);
+                }
+                out.print(table);
                 return 0;
             }
             if (command.equals("sample") && args.length == 2 && List.of("verdicts", "findings").contains(args[1])) {

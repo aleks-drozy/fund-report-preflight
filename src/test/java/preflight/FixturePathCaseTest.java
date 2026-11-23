@@ -23,7 +23,7 @@ class FixturePathCaseTest {
             "samples/demo/demo-fund-clean.xml", "samples/demo/demo-fund-with-findings.xml",
             "samples/demo/demo-manager-clean.xml", "src/test/resources/demo-report.txt",
             "schema/esma-v1.2/AIFMD_DATAIF_V1.2.xsd", "schema/esma-v1.2/AIFMD_DATMAN_V1.2.xsd",
-            "schema/esma-v1.2/AIFMD_REPORTING_DataTypes_V1.2.xsd");
+            "schema/esma-v1.2/AIFMD_REPORTING_DataTypes_V1.2.xsd", "COVERAGE.md", "README.md");
 
     @Test
     void everyDataPathAndEveryFixtureInTheTablesHasItsExactCase() throws IOException {

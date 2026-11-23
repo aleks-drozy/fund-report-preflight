@@ -9,6 +9,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import preflight.catalogue.PublishedSeverity;
 import preflight.rules.Finding;
+import preflight.rules.RuleTesting;
 import preflight.xml.SchemaError;
 
 /** Criterion 11: the labels and verdicts of spec section 5.4, and the phrases no output may use. */
@@ -33,10 +34,11 @@ class VerdictTest {
         assertEquals("FAILS THE ESMA SCHEMA (2 errors)", Verdict.of(List.of(err, err), List.of()));
     }
 
-    /** The demo prints this report and one fixed line; check prints the same report on the files it is given. */
+    /** The demo prints this report and the coverage line; check prints the report, coverage the whole table. */
     @Test
-    void noReportOnTheDemoFilesUsesAForbiddenPhrase() throws Exception {
+    void noReportOnTheDemoFilesAndNoCoverageTableUsesAForbiddenPhrase() throws Exception {
         assertEquals(List.of(), forbidden(TextReport.format(FileResult.checkAll(SampleOutput.DEMO_FILES))));
+        assertEquals(List.of(), forbidden(CoverageReport.format(RuleTesting.CODES)));
         assertEquals(List.of("Ready", "will be REJECTED"), forbidden("Ready to file, it will be REJECTED; already."));
     }
 

@@ -56,7 +56,7 @@ class PairedFixtureTest {
                     System.out.println("kept for a later build: " + String.join(" ", row));
                 }
             }
-            Set<String> actual = triggered(FIXTURES.resolve(entry.getKey()));
+            Set<String> actual = RuleTesting.triggered(RuleTesting.read(FIXTURES.resolve(entry.getKey())));
             if (!actual.equals(expected)) {
                 problems.add(entry.getKey() + ": expected " + expected + ", triggered " + actual);
             }
@@ -71,8 +71,8 @@ class PairedFixtureTest {
 
     @Test
     void bothBaseFilingsTriggerNothing() throws Exception {
-        assertEquals(Set.of(), triggered(Path.of("fixtures", "base", "aif-base.xml")));
-        assertEquals(Set.of(), triggered(Path.of("fixtures", "base", "aifm-base.xml")));
+        assertEquals(Set.of(), RuleTesting.triggered(RuleTesting.read(Path.of("fixtures", "base", "aif-base.xml"))));
+        assertEquals(Set.of(), RuleTesting.triggered(RuleTesting.read(Path.of("fixtures", "base", "aifm-base.xml"))));
     }
 
     @Test
@@ -126,14 +126,5 @@ class PairedFixtureTest {
             }
         }
         throw new AssertionError(code + " is not in catalogue/codes.csv");
-    }
-
-    /** The (code, fields) pairs that every rule built so far reports on a file, each once. */
-    private static Set<String> triggered(Path file) throws Exception {
-        Set<String> pairs = new TreeSet<>();
-        for (Finding finding : RuleSet.check(RuleTesting.read(file), RuleTesting.CODES, RuleTesting.FIELDS)) {
-            pairs.add(finding.code() + " " + finding.fieldId());
-        }
-        return pairs;
     }
 }

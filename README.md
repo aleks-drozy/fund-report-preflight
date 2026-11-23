@@ -1,0 +1,175 @@
+# Fund Report Pre-flight
+
+Checks a fund manager's regulatory report file before upload and lists each published check it fails, in plain English, with the fix.
+
+Not affiliated with ESMA or the Central Bank of Ireland. Not a compliance tool. Submits nothing.
+
+The verdict for each demo file, from `.\demo.cmd sample verdicts`:
+
+```
+FILE                                      KIND  STATE  SCHEMA   VERDICT
+samples/demo/demo-fund-clean.xml          AIF   IE     VALID    NO FINDINGS IN THE CHECKS RUN (21 of 183 published codes checked; see COVERAGE.md)
+samples/demo/demo-fund-with-findings.xml  AIF   IE     VALID    FAILS 4 PUBLISHED CHECKS (21 of 183 published codes checked; see COVERAGE.md)
+samples/demo/demo-manager-clean.xml       AIFM  IE     VALID    NO FINDINGS IN THE CHECKS RUN (21 of 183 published codes checked; see COVERAGE.md)
+samples/esma/AIFMSample.xml               AIFM  GB     VALID    NO FINDINGS IN THE CHECKS RUN (21 of 183 published codes checked; see COVERAGE.md)
+samples/esma/AIFSample.xml                AIF   FR     VALID    FAILS 3 PUBLISHED CHECKS (21 of 183 published codes checked; see COVERAGE.md)
+ESMA's public sample files are addressed to other member states; they are checked here against the Central Bank of Ireland's published codes
+```
+
+The findings for the demo file that has some, from `.\demo.cmd sample findings`:
+
+```
+FINDINGS samples/demo/demo-fund-with-findings.xml
+  record 1 FICTIONAL DEMO FUND B | CAF-013 | field 24 | CONTENT ERROR | AIFCompleteDescription/AIFPrincipalInfo/AIFIdentification/AIFIdentifierLEI
+    what is wrong: The LEI test00fictional00131 has lower-case letters (reported by this tool's own choice).
+    fix: Write the LEI in capital letters.
+  record 1 FICTIONAL DEMO FUND B | CAF-017 | field 35 | CONTENT ERROR | AIFCompleteDescription/AIFPrincipalInfo/ShareClassIdentification/ShareClassIdentifier/ShareClassIdentifierISIN
+    what is wrong: The last digit of the ISIN XXFICTION027 is not its check digit (modulus 10 double-add-double).
+    fix: Copy the ISIN again from its source: a character is wrong or two are swapped.
+  record 1 FICTIONAL DEMO FUND B | CAF-028 | field 46 | CONTENT ERROR | AIFCompleteDescription/AIFPrincipalInfo/AIFDescription/PrimeBrokers/PrimeBrokerIdentification/EntityIdentificationLEI
+    what is wrong: The check digits of the LEI TEST00FICTIONAL00229 are wrong under ISO 7064 MOD 97-10 (the method is inferred).
+    fix: Copy the LEI again from its source: a character is wrong or two are swapped.
+  record 1 FICTIONAL DEMO FUND B | CAF-057 | field 78-85 | CONTENT ERROR | AIFCompleteDescription/AIFPrincipalInfo/NAVGeographicalFocus
+    what is wrong: The percentages in fields 78-85 (78=0, 79=33.33, 80=0, 81=33.33, 82=0, 83=33.33, 84=0, 85=0) add up to 99.99, not exactly 100 (this tool's assumption: no tolerance is published).
+    fix: Correct the percentages so that they add up to exactly 100. A field left out counts as 0.
+```
+
+What this shows: preparing and reviewing regulatory reports, and data quality checks traced to the regulator's published codes.
+It also shows plain-English fixes for a customer, Java, XML schema validation and JUnit 5.
+
+Commissioned by Alex. Researched, chosen, designed, written and tested by AI agents.
+
+## How to run
+
+From the repo root on Windows:
+
+```
+.\demo.cmd
+.\demo.cmd check <file>
+.\demo.cmd coverage
+.\mvnw.cmd -B verify
+```
+
+Elsewhere, `./demo.sh` and `./mvnw -B verify`. The demo needs JDK 22 or newer. It runs on the JDK source launcher
+with no Maven build and no network, and writes its report to `report/preflight.txt`.
+
+Demo time: pending. The median of three demo runs, beside the median of three `java Hello.java` runs on the same
+machine, comes from `evidence/timings.txt`, which the clean-clone rehearsal writes.
+
+`check` takes one or more files and exits 1 when any of them fails the schema or has a content error, 0 when none
+does, and 2 for bad usage or a refused file. `validate <file>` runs the schema check alone.
+`coverage --write COVERAGE.md` rewrites the coverage table from `catalogue/codes.csv`.
+
+## What the verdicts mean
+
+Each file gets one verdict. A file that fails the schema reads "FAILS THE ESMA SCHEMA (n errors)", and the content
+checks do not run on it. Otherwise "FAILS n PUBLISHED CHECKS" counts the distinct codes found whose published
+severity is Content error. With none it reads "NO CONTENT ERRORS IN THE CHECKS RUN, n WARNINGS", or "NO FINDINGS IN
+THE CHECKS RUN" when nothing fired.
+
+Severities are carried exactly as published. How each one affects the verdict is this tool's own choice:
+
+| Published severity | Shown as | Counts toward "FAILS n PUBLISHED CHECKS" |
+|---|---|---|
+| Content error | CONTENT ERROR | yes |
+| Warning | WARNING | no |
+| Notification | NOTIFICATION | no |
+| None | INFO | no |
+
+These verdicts are this tool's own wording. Only the regulator's portal decides whether a filing is accepted.
+
+## Coverage
+
+From `.\demo.cmd coverage`:
+
+```
+21 of 183 published codes checked in full, 0 in part, 0 enforced by the ESMA schema (each shown by a fixture), 162 not checked (34 of them need reference data held by the regulator)
+```
+
+The full list, code by code, is in [COVERAGE.md](COVERAGE.md), which that command writes. Each published code has
+one status:
+
+- Checked in full: every field of the code is shown by a fail fixture (see below).
+- Checked in part: some fields are shown by a fixture, and the reason names the others.
+- Enforced by the ESMA schema: only with a fixture that the schema rejects on the named element. Those fixtures were
+  cut for size in this build.
+- Not checked, reason REFERENCE_DATA: the check needs a register, a reference table, an earlier filing or another
+  database the regulator holds.
+- Not checked, reason NOT_BUILT: the check could be made on one file but is not built here. The rank family, cut
+  for size, is in this group.
+
+## Numbers
+
+From `.\demo.cmd counts`:
+
+```
+Java lines (non-blank, non-comment, src/main, src/test and tools): 2832 in 62 files (cap 3250)
+Longest line: 120 characters at src/main/java/preflight/report/TextReport.java:57 (limit 120)
+Largest class: 134 lines in src/main/java/preflight/xml/SchemaSet.java (limit 200)
+```
+
+## How it works
+
+Safe parsing. Every file is parsed with DOCTYPE declarations refused (`refused: DOCTYPE not allowed`), external
+entities off and XInclude off, so nothing an input file names is fetched or expanded.
+
+Schema validation. Each file is validated against ESMA's XSD v1.2, committed unchanged in `schema/esma-v1.2`.
+Schema includes resolve only to files in that folder, and the schema hint inside an input file is never followed.
+Schema errors are listed with line and column, and the content checks run only on a file with none.
+
+Field IDs, not names. Every rule reads a field by its ESMA field ID and its path from the record element, as listed
+in `catalogue/fields.csv`. The field guide's prose has copy slips: field 214 (31 to 90 days) is described as the 91
+to 180 day period, and field 215 (91 to 180 days) as the 8 to 30 day period. One element name can also serve several
+fields: `EntityIdentificationLEI` is field 46 under a prime broker and field 101 under a principal exposure.
+
+Four families are built. PERIOD checks the start and end dates against the period type and year. LEI checks the two
+check digits of an LEI. ISIN checks the last digit of an ISIN. SUM checks that the percentages in a group add up to
+the code's target. The RANK family (values must not rise as the rank number rises) was cut for size: its codes are
+not checked, with reason NOT_BUILT, and its fixtures stay committed for a later build.
+
+Findings and verdicts. A finding gives the file, the record with its fund or manager name, the code, the field (or a
+group's range such as 78-85), the element path, the severity, what is wrong with the actual values, and the fix.
+Findings are sorted by file, record, code and field, and each file gets a verdict.
+
+## How the tests were checked
+
+- Pass and fail fixtures written by a separate agent from the published control text and the base filings, in a
+  folder without the rules: `fixtures/codes`, with the expected codes in `fixtures/codes/expected.csv` and the
+  reasoning in `oracle/NOTES.md`.
+- `PairedFixtureTest` runs every fixture of a built code and expects exactly the codes and fields listed for it. Two
+  codes may fire on one fixture only as `catalogue/cofire.csv` allows.
+- `CoverageTest` works out each code's status again from those fixtures. For each field of a sum group it also
+  changes that one field of the base filing, in memory, and expects the group's code to fire.
+- `LeiTest` and `IsinTest` run the check digits on ESMA's sample identifiers and on hand-worked cases.
+- Disagreements between the fixtures and the rules are logged in `DECISIONS.md`.
+
+## Limits
+
+- Only the codes that the coverage line counts as checked are checked. `COVERAGE.md` gives the reason for each of
+  the others.
+- The rank family and the schema evidence fixtures were cut for size, and so was a findings CSV. The rank codes are
+  not checked (reason NOT_BUILT) and their fixtures stay committed. The text report shows every field of a finding.
+- No reference data: no LEI status, no registers, no reference tables, no earlier filings.
+- The LEI check uses MOD 97-10, inferred from the ISO 7064 that the Central Bank of Ireland names, and checked
+  against ESMA's sample LEIs.
+- An LEI with a lower-case letter is reported by this tool's own choice: the XSD allows lower case and the published
+  control does not say.
+- X1 and X2 periods are checked only for the year and the order of the dates.
+- ISIN country prefixes are not checked (ESMA's own sample uses XX). The check digit method is the one ESMA's MiFIR
+  validation rules describe.
+- Where no tolerance is published, a sum must be exact at the reported precision. That is an assumption. CAF-204
+  uses its published 99 to 101.
+- The format may change in H1 2029 at the earliest (ESMA's final report on integrated reporting, May 2026).
+- Rule set dated: ESMA's IT technical guidance revision 6, XSD v1.2, and the Central Bank of Ireland code list as
+  read on 2026-11-22.
+- Built and run on JDK 26 only. The GitHub Actions workflow file has not been run.
+
+## Next step
+
+Map an administrator export into a filing. Named here, not built.
+
+## Licence
+
+The code is under the MIT licence in `LICENSE`. `NOTICE.md` gives ESMA's terms for the schema, the samples and
+`catalogue/fields.csv` (reproduced with acknowledgement; not endorsed by ESMA), and says how the Central Bank of
+Ireland's codes are cited: by number, with every rule restated in this repo's own words.
