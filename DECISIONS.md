@@ -46,3 +46,80 @@ Step 1 pass condition, run on 2026-11-23 from the repo root in PowerShell:
   `Longest line: 119 characters at src/test/java/preflight/report/LineCounterTest.java:29 (limit 120)` and
   `Largest class: 109 lines in src/main/java/preflight/report/LineCounter.java (limit 200)`.
 - `.\demo.cmd nonsense`: prints the usage line, exit 2 (so arguments reach `Main`).
+
+## Step 2: contract documents for the oracle step (manager, 2026-11-23)
+
+The plan's step 2 list for this repo: the two base filings green against the XSD, `catalogue/codes.csv` for the
+26 implemented codes, `catalogue/fields.csv` with its parent-path column, and the coverage definition for group
+codes. The fixture format and the coverage definition are in `docs/FIXTURES_AND_COVERAGE.md`.
+
+### D1. `catalogue/codes.csv` holds the 26 implemented codes only, for now
+
+- 67 rows (one per code and field ID), 26 codes, read from the saved CBI CSVs. Severities as published: 52 rows
+  Content error, 7 Warning (CAF-133), 8 None (CAF-204 and CAM-002). Counted with a script over the file.
+- The other 157 codes are added in build module 3 with their status and reason. The spec allows this ("in step 2
+  only the 26 implemented codes need a summary") and the oracle is given only these rows anyway.
+- Status IMPLEMENTED is the target. It is only true once `CoverageTest` (module 8) shows it; a code that fails
+  the test drops to PARTIAL or NOT CHECKED with the reason, never the other way round.
+- Summaries are in this repo's own words with no comma or quote in them. They state the tool's own choices where
+  the published control is silent: an LEI with a lower-case letter is reported (assumption); X1 and X2 periods get
+  the year and order checks only; sums with no published tolerance are exact at the reported precision
+  (assumption); in a SUM group a missing field counts as 0 and a group with none of its fields reported is not
+  checked; in a RANK block items without a value are skipped and equal values are allowed.
+
+### D2. Base filings and the per-file size limit
+
+- `fixtures/base/aif-base.xml`: content type 2 (Article 24(1) and 24(2) blocks), AIF reporting code 24, Q4 2025,
+  member state IE, predominant type HFND with a 60 percent hedge fund strategy and a 40 percent real estate
+  strategy. The real estate block is there so that field 60's real estate path resolves in a base filing: neither
+  ESMA sample has that block. Optional elements no rule reads were left out, except the instrument name of the
+  ranked instrument. The AIF leverage block is optional in the XSD and no implemented code reads it, so it is left
+  out. A CCP block with a fictional LEI is kept as the target of the LEI look-alike fixture.
+- `fixtures/base/aifm-base.xml`: Q4 2025, member state IE, the manager LEI and the five mandatory principal
+  market and instrument entries.
+- Fictional identifiers: LEIs `TEST00FICTIONAL` plus three digits plus two MOD 97-10 check digits, ISINs
+  `XXFICTION` plus two digits plus a double-add-double check digit. Checked with a scratch script before commit,
+  and checked again by the LEI and ISIN tests of module 3.
+- Measured with `wc -c` on 2026-11-23: `aif-base.xml` 13,599 bytes, `aifm-base.xml` 2,584 bytes. Without the
+  one-space indentation the AIF base is still 12,071 bytes. The XSD makes the size: 5 main instruments, 10
+  principal exposures, 5 portfolio concentrations, 3 principal markets and 5 entries in each of the two
+  counterparty lists are mandatory, and the 26 codes read 51 percentage fields. So the per-file limit for every
+  XML fixture becomes 13,599 + 2,048 = 15,647 bytes (spec section 7). The indentation is kept so that a fixture
+  diff against the base shows one changed line.
+
+### D3. `catalogue/fields.csv` lists the fields the rules read, not only the codes' field IDs
+
+73 rows. Besides the field IDs of the 26 codes it lists the period type and year (fields 8 and 9 in both files),
+which the PERIOD rule reads, and the ranking fields 64, 103, 114, 160 and 166, which the RANK rule reads. Field 60
+has five rows, one per strategy block; the private equity block's element is `PrivateEquityFundInvestmentStrategy`,
+not the pattern of the other four. Field names are copied from ESMA's field guide CSV with whitespace collapsed;
+`NOTICE.md` carries ESMA's disclaimer for transformed material.
+
+### D4. Code written in step 2
+
+`BaseFilingTest` and `FieldMapTest` need a schema validator, a safe parser and the field table, so these were
+written now to the spec's interfaces: `preflight.model.FileKind`, `preflight.model.ElementPaths` (walks a path from
+the record element), `preflight.xml.SecureXml`, `SchemaSet`, `SchemaError`, `RefusedInputException`,
+`preflight.catalogue.Csv` (RFC 4180 reader), `FieldRow` and `FieldMap`. `SchemaSet` validates through a SAX reader
+with DOCTYPEs refused, so errors keep their line and column. A scratch probe (not committed) showed an XSD whose
+include names an `http` URL is refused with a message naming the system id, and a file with a DOCTYPE is refused
+with `refused: DOCTYPE not allowed`; the committed tests for both are the test engineer's `XmlSecurityTest`.
+
+### D5. Test choices in step 2
+
+- `FieldMapTest` checks that no two rows of `fields.csv` share a path at all, which is stricter than "no two rows
+  used by the 26 codes", and that every field ID of an IMPLEMENTED or PARTIAL code has a path.
+- `BaseFilingTest` also validates a copy of the AIF base with one wrong value and expects an error with a line and
+  column, so a validator that passed everything would fail the test.
+- `SyntheticLabelTest` (module 1) must compare the `TEST00FICTIONAL` prefix ignoring case, because boundary case
+  B17 is an AIF LEI written in lower case.
+
+Step 2 build: `.\mvnw.cmd -B -q verify` exit 0 on 2026-11-23; surefire reports: FieldMapTest 5, MainTest 4,
+CountsTest 1, LineCounterTest 8, BaseFilingTest 4 tests, 0 failures, 0 errors, 0 skipped.
+
+### D6. The two SOURCE.md files are committed as `-text` with CRLF endings
+
+Acceptance criterion 19 expects `git ls-files --eol schema samples/esma` to show `-text` and `i/crlf` for every
+file, and the spec's layout puts a `SOURCE.md` in both folders. So `.gitattributes` gains two lines after the
+skeleton step's lines, `schema/esma-v1.2/SOURCE.md -text` and `samples/esma/SOURCE.md -text`, and both files are
+written with CRLF endings. The ESMA files themselves are unchanged (same SHA-256 as the saved archive copies).

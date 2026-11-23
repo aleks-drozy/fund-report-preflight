@@ -8,3 +8,5 @@ catalogue/*.csv text eol=lf
 fixtures/** text eol=lf
 *.xsd -text
 samples/esma/*.xml -text
+schema/esma-v1.2/SOURCE.md -text
+samples/esma/SOURCE.md -text
