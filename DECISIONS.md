@@ -312,3 +312,9 @@ says and logged in this file with which side changed. The disagreement log has n
 
 Commit: `test: paired fixtures and co-firing table from the oracle step`. Its hash is recorded in O3, in the commit
 after it.
+
+### O3. Hash of the copy-back commit (manager, 2026-11-23)
+
+`git rev-parse HEAD` after the commit in O2: `c2f193c0eed725c2056fb61548beda8040a1fe3d` (short `c2f193c`), message
+`test: paired fixtures and co-firing table from the oracle step`. `git ls-files --eol fixtures/codes
+catalogue/cofire.csv oracle` shows `i/lf w/lf` for all 61 committed oracle files.
