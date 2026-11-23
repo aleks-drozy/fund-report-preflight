@@ -1,0 +1,10 @@
+* text=auto
+mvnw text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf
+*.csv text eol=lf
+*.xml text eol=lf
+catalogue/*.csv text eol=lf
+fixtures/** text eol=lf
+*.xsd -text
+samples/esma/*.xml -text
