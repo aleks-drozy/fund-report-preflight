@@ -504,3 +504,67 @@ lines; it was cut by dropping the section 5.4 labels, by comparing with list rem
 shorter CSV loop and by merging two LEI tests. The tool alone needs its own CSV reader (spec section 5.3). With the
 other budgets unchanged the plan now adds up to 2,883 lines before the test engineer, 367 under the cap. Left for
 the manager.
+
+### D10. Module 4: rule framework, PERIOD, LEI and ISIN, `PairedFixtureTest` (worker, 2026-11-23)
+
+New package `preflight.rules`: `Finding` and `Rule` as spec section 6 gives them; `RuleSet` (`all()` lists
+`PeriodRule`, `LeiRule` and `IsinRule`; `check(filing, codes, fields)` runs every rule on every record, records in
+file order); `FieldValue` (package-private: reads a field only through `FieldMap.paths` and `ElementPaths.select` and
+keeps the path for the finding); `CodeField`; `PeriodRule`, `LeiRule`, `IsinRule`. Each finding takes its severity
+from `CodeCatalogue.severity`, its file with forward slashes, its element path from `fields.csv`, and states the
+actual values and a plain-English fix.
+
+Other changes:
+
+- `catalogue/codes.csv`: the 56 rows of the ten SUM codes and the five RANK codes go from IMPLEMENTED to NOT_CHECKED
+  with reason `NOT_BUILT` (`docs/BUILD_PLAN.md`, rules for every module). `git diff --numstat` shows 56 lines
+  changed, and in each only the status and reason columns differ; `rule_id` and the summary stay.
+- `fixtures/codes/CAF-011/pass-01.xml` and `fail-01.xml` for the hand-written slot: copies of the AIF base with the
+  inception date (field 22) set to 2025-09-30 and 2025-10-02, the day before and the day after the base start date
+  2025-10-01. Only that line differs from the base (`diff`). Not in `expected.csv`. `InceptionDateTest` is
+  `@Disabled` with the message of spec section 11, and its body is `fail("not written yet")`, so enabling it
+  without writing it fails.
+
+Choices:
+
+- PERIOD gives one finding per condition broken. The first-day check compares the start with the first days in the
+  start date's own year, so a start in another year (case B18) is one finding, not two. An end of 2026-01-01 for Q4
+  breaks both the year and the last day, so it gives CAF-004 twice; findings with the same code and field count once
+  in `PairedFixtureTest` (`docs/FIXTURES_AND_COVERAGE.md` section 3), and the verdict counts distinct codes.
+- Dates and the year are read with the time zone that `xs:date` and `xs:gYear` allow at the end (`Z` or `+hh:mm`)
+  removed. One `PeriodRuleTest` row has `Z` on both dates.
+- LEI: a value that fails `Lei.checkDigitsValid` but passes it in capital letters gets the fix "Write the LEI in
+  capital letters." and a text saying it is reported by this tool's own choice; any other failure gets a check digit
+  text that calls MOD 97-10 inferred.
+- `PairedFixtureTest`: a row is run when its code is IMPLEMENTED or PARTIAL, `none` rows are always run, a row whose
+  code is NOT_CHECKED with `NOT_BUILT` is printed as `kept for a later build: <fixture> <code> <fields>`, and any
+  other status or an unknown code fails (a test shows CAF-005, `REFERENCE_DATA`, and CAF-999 refused and CAM-016
+  kept). A fixture whose rows are all kept is still run and must trigger none of the rules built so far. The
+  co-firing check covers every row of `expected.csv` whatever its scope, so a `none` row that shares a fixture with
+  another row also fails it. Every IMPLEMENTED or PARTIAL code must have a fail fixture of its own that ran.
+- `IsinRuleTest` look-alike: in the XSD, `AIFIdentifierISIN` and `ShareClassIdentifierISIN` each sit in one complex
+  type used once, and `ISINInstrumentIdentification` only in the main instrument type, so no second parent exists in
+  a schema-valid file. The look-alike is an `ISINInstrumentIdentification` with a wrong digit added in memory under
+  `AIFCompleteDescription`. The LEI look-alike is the CCP LEI already in the AIF base.
+
+Oracle rows: `expected.csv` has 60 rows. `PairedFixtureTest` ran the 20 rows of the 11 built codes and the 16 `none`
+rows and kept the 24 rows of SUM and RANK codes. Every row that ran passed on the first run, so there is no
+mismatch for the manager, no entry in the disagreement log, and no oracle file was edited.
+
+Check run (not committed): with `PeriodRule` changed to accept an end date equal to the start, `PairedFixtureTest`
+failed on `CAF-004/fail-01.xml` and `PeriodRuleTest` failed two tests. The file was then restored from a copy. The
+restored copy kept its old modified time, so the next `verify` did not recompile it and ran the changed class; after
+the file's time was updated, `clean verify` was green. A worker repeating such a check should run `clean`.
+
+Build: `.\mvnw.cmd -B clean verify` exit 0, BUILD SUCCESS, 75 tests run, 0 failures, 0 errors, 1 skipped
+(`InceptionDateTest`). New tests: `PeriodRuleTest` 10, `LeiRuleTest` 4, `IsinRuleTest` 3, `PairedFixtureTest` 4.
+
+Size: `.\demo.cmd counts` printed 1823 Java lines before this module and 2419 after (cap 3250), so the module is 596
+lines against its budget of 300: 242 in `src/main` and 354 in `src/test`. Per file (non-blank lines that are not
+comment lines): `PairedFixtureTest` 119, `PeriodRuleTest` 88, `PeriodRule` 86, `RuleTesting` 52, `LeiRule` 47,
+`LeiRuleTest` 46, `IsinRule` 38, `IsinRuleTest` 37, `RuleSet` 23, `FieldValue` 19, `Finding` 14,
+`InceptionDateTest` 12, `Rule` 11, `CodeField` 4. A first version was 608 lines; a test that compared each rule's
+codes with the `rule_id` column was dropped. The ten period cases of spec section 11 and the four checks of
+criterion 5 with a failure case make up most of the tests. 2419 is over the 2,100 at which spec section 16 says the
+cut order is applied after this checkpoint. With the other budgets unchanged the plan now adds up to 3,179 lines
+before the test engineer, 71 under the cap. Left for the manager.
