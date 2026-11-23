@@ -27,8 +27,6 @@ class FixturePathCaseTest {
     void everyDataPathAndEveryFixtureInTheTablesHasItsExactCase() throws IOException {
         List<String> paths = new ArrayList<>(DATA_FILES);
         paths.addAll(column("fixtures/codes/expected.csv", "fixture", "fixtures/codes/"));
-        // schema-evidence.csv names each fixture by its path from the repo root (DECISIONS.md D7)
-        paths.addAll(column("catalogue/schema-evidence.csv", "fixture", ""));
         assertEquals(List.of(), problems(paths));
     }
 
@@ -70,13 +68,9 @@ class FixturePathCaseTest {
         return found;
     }
 
-    /** One column of a CSV file, each value after the prefix. A file not written yet gives none, with a note. */
+    /** One column of a CSV file, each value after the prefix. */
     private static List<String> column(String file, String name, String prefix) throws IOException {
         List<String> values = new ArrayList<>();
-        if (!Files.exists(Path.of(file))) {
-            System.out.println(file + " does not exist yet, so no paths from it were checked");
-            return values;
-        }
         List<List<String>> rows = Csv.parse(Files.readString(Path.of(file), StandardCharsets.UTF_8));
         int index = rows.get(0).indexOf(name);
         assertTrue(index >= 0, file + " has no column " + name);

@@ -568,3 +568,75 @@ codes with the `rule_id` column was dropped. The ten period cases of spec sectio
 criterion 5 with a failure case make up most of the tests. 2419 is over the 2,100 at which spec section 16 says the
 cut order is applied after this checkpoint. With the other budgets unchanged the plan now adds up to 3,179 lines
 before the test engineer, 71 under the cap. Left for the manager.
+
+### D11. Size checkpoint (plan step 5) and the cut order applied (manager, 2026-11-23)
+
+Checkpoint figure, run from the repo root in PowerShell at commit 119eec1 with a clean tree, after
+`.\mvnw.cmd -B verify` exit 0 (BUILD SUCCESS, 75 tests run, 0 failures, 0 errors, 1 skipped):
+
+`Java lines (non-blank, non-comment, src/main, src/test and tools): 2419 in 55 files (cap 3250)`
+
+That is 74.4 percent of the 3,250 cap and 319 lines over the checkpoint of 2,100 in spec section 16 (plan step 5:
+over 65 percent of the cap means the cut order is applied now). With the module budgets of `docs/BUILD_PLAN.md` the
+plan added up to 3,179 lines before the test engineer (D10), and every module so far came in over its budget (405
+for 200, 182 for 120, 348 for 260, 596 for 300). So all four items of the cut order are applied now, in the spec's
+order:
+
+1. The findings CSV. Module 7 builds no `FindingsCsv`, no `--csv` option and no `report/findings.csv`, and has no
+   `FindingsCsvTest`. The text report is kept, and it shows every field of a finding, the element path included,
+   because the CSV that would have carried them is gone. Criterion 12 is not run (spec section 9 ties it to this
+   item). Demo part 6 names `report/preflight.txt` only.
+2. The RANK family. Module 6 is dropped: no `RankRule` and no `RankRuleTest`. CAF-055, CAF-072, CAF-083, CAF-118 and
+   CAF-124 stay NOT_CHECKED with reason `NOT_BUILT`, as module 4 left them. Their `rule_id`, their summaries and the
+   rank fields in `catalogue/fields.csv` stay, so a later build needs only the rule and a status change, and
+   `FieldMapTest` keeps checking those paths (criterion 5's pairs 108 and 117, 165 and 171). Their oracle fixtures
+   and rows stay committed, and `PairedFixtureTest` prints them as kept for a later build (spec section 8 step 4).
+   The code counts in the verdict line, `COVERAGE.md` and the README come from `catalogue/codes.csv` through the
+   code, never typed in.
+3. The SCHEMA evidence fixtures. The test engineer writes no `fixtures/schema/` files, there is no
+   `catalogue/schema-evidence.csv`, and no code gets SCHEMA status. `CoverageReport.format` takes the catalogue only
+   (the spec's `Path schemaEvidence` parameter goes with the file), and the summary line's schema figure is counted
+   from the catalogue, where no row has that status. `FixturePathCaseTest` no longer reads
+   `catalogue/schema-evidence.csv`, so the module 8 contract in D7 is withdrawn, and the "does not exist yet" branch
+   that only that file used is removed. `FixtureLimitsTest` keeps the limit for `fixtures/schema` (a spec limit).
+4. Unit tests beyond the minimums of spec section 11. Removed now:
+   - `LeiRuleTest` (46 lines) and `IsinRuleTest` (37). Section 11 lists neither. The (code, field) pair of every
+     LEI and ISIN field is shown by the oracle fail fixtures in `PairedFixtureTest`, and the LEI look-alike by the
+     oracle's CCP fixture (boundary case B11). The finding texts and element paths they asserted are pinned again by
+     module 7's golden demo report: the demo findings file must carry a lower-case LEI and a wrong ISIN check digit.
+     Their ISIN look-alike could only be made in memory outside the XSD, so no schema-valid case is lost.
+   - Three of the five `CodeCatalogueTest` tests: the severity lookup, the CAF-011 and CAM-016 rows, and the
+     unknown-severity refusal. Every code, field ID and severity is compared with the saved CBI list by
+     `CatalogueCheck` in the acceptance step (criterion 10), and the severities shown are pinned by the golden demo
+     report. The 183-codes test and the status, reason and summary test stay.
+   - Planned tests dropped from the queue: `SumRuleTest` (module 5; its cases are those of the test engineer's
+     `SumBoundaryTest`, criterion 6), `RankRuleTest` (item 2), `FindingsCsvTest` (item 1), and `MainTest` cases
+     beyond one for the `check` exit codes.
+
+Not cut and not touched (spec section 16, never cut): XML security, the restricted resolver, the oracle fixtures
+(no file under `fixtures/codes`, `catalogue/cofire.csv` or `oracle/` changed), the co-firing rule, `FieldMapTest`,
+`SumFieldMembershipTest` and the check-digit sweeps (both the test engineer's), the "not affiliated" line, the
+SYNTHETIC labels, the README drift tests and the ASCII tests.
+
+After the cut: `.\mvnw.cmd -B clean verify` exit 0, BUILD SUCCESS, 65 tests run, 0 failures, 0 errors, 1 skipped
+(`InceptionDateTest`). `.\demo.cmd counts` then printed:
+
+`Java lines (non-blank, non-comment, src/main, src/test and tools): 2296 in 53 files (cap 3250)`
+
+Ceilings from here, as the net change in `.\demo.cmd counts` for each step. A step that would go over its ceiling
+stops at the smallest honest version and reports to the manager; it does not record a deviation and carry on.
+
+| Step | Ceiling | Running total |
+|---|---|---|
+| After the cut | | 2,296 |
+| Module 5, SUM family | 110 | 2,406 |
+| Module 7, verdicts, text report, demo files, command line | 230 | 2,636 |
+| Module 8, coverage command, `COVERAGE.md`, README | 200 | 2,836 |
+| Test engineer (`XmlSecurityTest`, `SumBoundaryTest`, `SumFieldMembershipTest`, LEI and ISIN sweeps) | 220 | 3,056 |
+| Reviews and fixer | 80 | 3,136 |
+
+That leaves 114 lines under the cap. The cut order is now used up. If a later step would still cross 3,250, more
+unit tests beyond the section 11 minimums go next, in this order: `FilingsTest`; the remaining `CodeCatalogueTest`
+test; the bad-input tests of `FixturePathCaseTest`, `DeterminismRulesTest`, `FixtureLimitsTest` and
+`SyntheticLabelTest` (the ASCII tests are never cut); then `MainTest` cases beyond usage and exit codes. Nothing on
+the stop line of spec section 16 is cut.

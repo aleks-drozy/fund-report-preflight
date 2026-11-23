@@ -82,7 +82,8 @@ A pass fixture is required for every boundary listed in section 7 below. Then:
 - IMPLEMENTED: every pair of the code is covered and its required pass fixtures pass.
 - PARTIAL: at least one pair covered and at least one not; the reason names the uncovered field IDs.
 - SCHEMA: only with a row in `catalogue/schema-evidence.csv` naming a committed fixture in `fixtures/schema/` that
-  the XSD rejects with an error on the named element.
+  the XSD rejects with an error on the named element. The SCHEMA evidence fixtures were cut at the size checkpoint
+  (`DECISIONS.md` D11), so no code has this status in this build.
 - NOT CHECKED: everything else, reason `REFERENCE_DATA` (needs a register, a reference table, an earlier filing or
   another database the regulator holds) or `NOT_BUILT`.
 
