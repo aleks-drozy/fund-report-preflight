@@ -175,5 +175,140 @@ Before that listing, one line of `BRIEF.md` was corrected to give the exact XSD 
 Files the oracle author must write, relative to that folder: `fixtures/codes/<CODE>/fail-NN.xml` and
 `pass-NN.xml`, `fixtures/codes/expected.csv`, `catalogue/cofire.csv`, `oracle/NOTES.md`.
 
-Still to record here by the orchestrator: the listing after the author's run, the copy-back command and the commit
-hash of `test: paired fixtures and co-firing table from the oracle step`.
+### O2. Copy-back after the author's run (manager, 2026-11-23)
+
+The author's report: 58 XML files under `fixtures/codes` (40 fail, 18 pass; 51 fund files, 7 manager files),
+`fixtures/codes/expected.csv`, `catalogue/cofire.csv` (one row) and `oracle/NOTES.md`, every XML file checked
+against XSD v1.2 in that folder. These are pass and fail fixtures written by a separate agent from the published
+control text and the base filings, in a folder without the rules.
+
+Listing after the author's run, from `find . -type f | sort | xargs wc -c` in the oracle folder (byte sizes):
+
+```
+  10791 ./BRIEF.md
+  18796 ./catalogue/codes.csv
+     45 ./catalogue/cofire.csv
+  11426 ./catalogue/fields.csv
+  13599 ./fixtures/base/aif-base.xml
+   2584 ./fixtures/base/aifm-base.xml
+  13599 ./fixtures/codes/CAF-003/fail-01.xml
+  13599 ./fixtures/codes/CAF-003/fail-02.xml
+  13599 ./fixtures/codes/CAF-003/fail-03.xml
+  13599 ./fixtures/codes/CAF-003/pass-01.xml
+  13599 ./fixtures/codes/CAF-003/pass-02.xml
+  13599 ./fixtures/codes/CAF-003/pass-03.xml
+  13599 ./fixtures/codes/CAF-004/fail-01.xml
+  13599 ./fixtures/codes/CAF-004/fail-02.xml
+  13599 ./fixtures/codes/CAF-004/fail-03.xml
+  13599 ./fixtures/codes/CAF-004/fail-04.xml
+  13599 ./fixtures/codes/CAF-004/pass-01.xml
+  13599 ./fixtures/codes/CAF-013/fail-01.xml
+  13599 ./fixtures/codes/CAF-013/fail-02.xml
+  13599 ./fixtures/codes/CAF-014/fail-01.xml
+  13599 ./fixtures/codes/CAF-017/fail-01.xml
+  13599 ./fixtures/codes/CAF-028/fail-01.xml
+  13599 ./fixtures/codes/CAF-028/pass-01.xml
+  13599 ./fixtures/codes/CAF-039/fail-01.xml
+  13602 ./fixtures/codes/CAF-039/fail-02.xml
+  13601 ./fixtures/codes/CAF-039/pass-01.xml
+  13599 ./fixtures/codes/CAF-044/fail-01.xml
+  13599 ./fixtures/codes/CAF-055/fail-01.xml
+  13599 ./fixtures/codes/CAF-055/pass-01.xml
+  13607 ./fixtures/codes/CAF-057/fail-01.xml
+  13607 ./fixtures/codes/CAF-057/pass-01.xml
+  13601 ./fixtures/codes/CAF-057/pass-02.xml
+  13599 ./fixtures/codes/CAF-058/fail-01.xml
+  13186 ./fixtures/codes/CAF-058/pass-01.xml
+  13599 ./fixtures/codes/CAF-065/fail-01.xml
+  13599 ./fixtures/codes/CAF-072/fail-01.xml
+  13599 ./fixtures/codes/CAF-083/fail-01.xml
+  13598 ./fixtures/codes/CAF-084/fail-01.xml
+  13602 ./fixtures/codes/CAF-084/fail-02.xml
+  13597 ./fixtures/codes/CAF-084/pass-01.xml
+  13599 ./fixtures/codes/CAF-109/fail-01.xml
+  13569 ./fixtures/codes/CAF-109/fail-02.xml
+  13599 ./fixtures/codes/CAF-111/fail-01.xml
+  13460 ./fixtures/codes/CAF-111/pass-01.xml
+  13600 ./fixtures/codes/CAF-118/fail-01.xml
+  13591 ./fixtures/codes/CAF-118/fail-02.xml
+  13590 ./fixtures/codes/CAF-118/pass-01.xml
+  13600 ./fixtures/codes/CAF-124/fail-01.xml
+  13601 ./fixtures/codes/CAF-124/pass-01.xml
+  13599 ./fixtures/codes/CAF-128/fail-01.xml
+  13599 ./fixtures/codes/CAF-129/fail-01.xml
+  13601 ./fixtures/codes/CAF-133/fail-01.xml
+  12950 ./fixtures/codes/CAF-133/pass-01.xml
+  13599 ./fixtures/codes/CAF-204/fail-01.xml
+  13601 ./fixtures/codes/CAF-204/fail-02.xml
+  13599 ./fixtures/codes/CAF-204/pass-01.xml
+  13599 ./fixtures/codes/CAF-204/pass-02.xml
+   2584 ./fixtures/codes/CAM-002/fail-01.xml
+   2584 ./fixtures/codes/CAM-002/fail-02.xml
+   2584 ./fixtures/codes/CAM-002/pass-01.xml
+   2584 ./fixtures/codes/CAM-003/fail-01.xml
+   2584 ./fixtures/codes/CAM-003/fail-02.xml
+   2584 ./fixtures/codes/CAM-007/fail-01.xml
+   2584 ./fixtures/codes/CAM-007/fail-02.xml
+   1871 ./fixtures/codes/expected.csv
+  29568 ./oracle/NOTES.md
+  18824 ./schema/esma-v1.2/AIFMD_DATAIF_V1.2.xsd
+  13403 ./schema/esma-v1.2/AIFMD_DATMAN_V1.2.xsd
+ 199757 ./schema/esma-v1.2/AIFMD_REPORTING_DataTypes_V1.2.xsd
+   2813 ./scratch/Calc.class
+   1775 ./scratch/Calc.java
+  12330 ./scratch/Check.class
+   8200 ./scratch/Check.java
+   4692 ./scratch/Cofire.class
+   2137 ./scratch/Cofire.java
+   2791 ./scratch/CsvDump.class
+   1655 ./scratch/CsvDump.java
+  17314 ./scratch/Gen.class
+  15669 ./scratch/Gen.java
+   2189 ./scratch/GuideDump.class
+    749 ./scratch/GuideDump.java
+   2183 ./scratch/Steps.class
+   1031 ./scratch/Steps.java
+   5095 ./scratch/Validate.class
+   3539 ./scratch/Validate.java
+ 120832 ./sources/cbi/List_of_all_CAF_Errors_AIF_.csv
+   9176 ./sources/cbi/List_of_all_CAM_Errors_AIFM_.csv
+  16844 ./sources/esma/Technical_guidance_AIFM_file.csv
+ 191283 ./sources/esma/Technical_guidance_AIF_file.csv
+```
+
+Compared with the listing in O1: the twelve files given are still there with the same sizes, and the seven files
+copied from the repo and the four CBI and ESMA CSVs have the same SHA-256 as the repo copies and the saved sources
+(`sha256sum`, `cmp`). New are the author's outputs (61 files) and a `scratch/` folder with the author's helper
+programs (7 `.java` files and their `.class` files). `scratch/` is not an output the spec names, so it was not
+copied, and neither was `BRIEF.md`.
+
+Checks on the outputs before copying (Git Bash, read only): 58 XML files (40 `fail-`, 18 `pass-`), none over
+15,647 bytes; line 2 of each is the SYNTHETIC comment; no non-ASCII byte and no CR byte in any output; no file name
+in the regulator's pattern; the fixture column of `expected.csv` (61 lines with the header) names exactly the 58
+files; the spec's wording, verdict and company-name greps print nothing on the outputs.
+
+Repo before copy-back (commit 5423b29, clean tree): `fixtures/` held only `base/`, `catalogue/` held `codes.csv` and
+`fields.csv`, and `oracle/` did not exist.
+
+Copy-back command, in Git Bash:
+
+```
+R=/c/Users/Alex/Projects/fund-report-preflight; O=/c/scratch/round2-oracle/fund-report-preflight
+mkdir -p $R/oracle && cp -r $O/fixtures/codes $R/fixtures/ && cp $O/catalogue/cofire.csv $R/catalogue/ && cp $O/oracle/NOTES.md $R/oracle/
+```
+
+Repo after copy-back: `git status --short` lists `catalogue/cofire.csv`, `fixtures/codes/` and `oracle/` as new, and
+`fixtures/codes` holds 59 files (the 58 XML files and `expected.csv`). All 61 copied files have the same SHA-256 as
+the files in the oracle folder (compared one by one with `sha256sum`). No oracle file was edited.
+
+Build with the copied files: `.\mvnw.cmd -B verify` exit 0 on 2026-11-23, BUILD SUCCESS, 22 tests run, 0 failures,
+0 errors, 0 skipped. `BaseFilingTest.everyContentFixtureAndDemoFilePassesTheSchema` validates every XML file under
+`fixtures/codes` against XSD v1.2, so the 58 copied files pass the schema in this repo too.
+
+Spec section 8 step 4: `PairedFixtureTest` is module 4 of `docs/BUILD_PLAN.md` and does not exist yet, so no oracle
+row has been run against a rule. The author's readings where the source leaves a point open are in
+`oracle/NOTES.md` section 3 (R1 to R13). Each mismatch found when module 4 runs is settled by the manager as step 4
+says and logged in this file with which side changed. The disagreement log has no entries yet.
+
+Commit: `test: paired fixtures and co-firing table from the oracle step`. Its hash is recorded in O3, in the commit
+after it.

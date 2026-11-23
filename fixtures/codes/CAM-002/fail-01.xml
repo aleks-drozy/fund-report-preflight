@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC TEST FIXTURE, NOT A REGULATORY FILING -->
+<AIFMReportingInfo ReportingMemberState="IE" Version="1.2" CreationDateAndTime="2026-01-15T10:00:00">
+ <AIFMRecordInfo>
+  <FilingType>INIT</FilingType>
+  <AIFMContentType>2</AIFMContentType>
+  <ReportingPeriodStartDate>2025-10-02</ReportingPeriodStartDate>
+  <ReportingPeriodEndDate>2025-12-31</ReportingPeriodEndDate>
+  <ReportingPeriodType>Q4</ReportingPeriodType>
+  <ReportingPeriodYear>2025</ReportingPeriodYear>
+  <LastReportingFlag>false</LastReportingFlag>
+  <AIFMReportingCode>4</AIFMReportingCode>
+  <AIFMJurisdiction>IE</AIFMJurisdiction>
+  <AIFMNationalCode>TESTM001</AIFMNationalCode>
+  <AIFMName>FICTIONAL BASE MANAGER</AIFMName>
+  <AIFMEEAFlag>true</AIFMEEAFlag>
+  <AIFMNoReportingFlag>false</AIFMNoReportingFlag>
+  <AIFMCompleteDescription>
+   <AIFMIdentifier>
+    <!-- FICTIONAL LEI -->
+    <AIFMIdentifierLEI>TEST00FICTIONAL00519</AIFMIdentifierLEI>
+   </AIFMIdentifier>
+   <AIFMPrincipalMarkets>
+    <AIFMFivePrincipalMarket><Ranking>1</Ranking><MarketIdentification><MarketCodeType>NOT</MarketCodeType></MarketIdentification></AIFMFivePrincipalMarket>
+    <AIFMFivePrincipalMarket><Ranking>2</Ranking><MarketIdentification><MarketCodeType>NOT</MarketCodeType></MarketIdentification></AIFMFivePrincipalMarket>
+    <AIFMFivePrincipalMarket><Ranking>3</Ranking><MarketIdentification><MarketCodeType>NOT</MarketCodeType></MarketIdentification></AIFMFivePrincipalMarket>
+    <AIFMFivePrincipalMarket><Ranking>4</Ranking><MarketIdentification><MarketCodeType>NOT</MarketCodeType></MarketIdentification></AIFMFivePrincipalMarket>
+    <AIFMFivePrincipalMarket><Ranking>5</Ranking><MarketIdentification><MarketCodeType>NOT</MarketCodeType></MarketIdentification></AIFMFivePrincipalMarket>
+   </AIFMPrincipalMarkets>
+   <AIFMPrincipalInstruments>
+    <AIFMPrincipalInstrument><Ranking>1</Ranking><SubAssetType>NTA_NTA_NOTA</SubAssetType></AIFMPrincipalInstrument>
+    <AIFMPrincipalInstrument><Ranking>2</Ranking><SubAssetType>NTA_NTA_NOTA</SubAssetType></AIFMPrincipalInstrument>
+    <AIFMPrincipalInstrument><Ranking>3</Ranking><SubAssetType>NTA_NTA_NOTA</SubAssetType></AIFMPrincipalInstrument>
+    <AIFMPrincipalInstrument><Ranking>4</Ranking><SubAssetType>NTA_NTA_NOTA</SubAssetType></AIFMPrincipalInstrument>
+    <AIFMPrincipalInstrument><Ranking>5</Ranking><SubAssetType>NTA_NTA_NOTA</SubAssetType></AIFMPrincipalInstrument>
+   </AIFMPrincipalInstruments>
+   <AUMAmountInEuro>90000000</AUMAmountInEuro>
+  </AIFMCompleteDescription>
+ </AIFMRecordInfo>
+</AIFMReportingInfo>
