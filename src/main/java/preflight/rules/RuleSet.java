@@ -14,7 +14,7 @@ public final class RuleSet {
     }
 
     public static List<Rule> all() {
-        return List.of(new PeriodRule(), new LeiRule(), new IsinRule());
+        return List.of(new PeriodRule(), new LeiRule(), new IsinRule(), new SumRule());
     }
 
     /** Every rule run on every record of the filing: records in file order, then rules in the order of all(). */

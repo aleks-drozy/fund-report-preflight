@@ -640,3 +640,62 @@ unit tests beyond the section 11 minimums go next, in this order: `FilingsTest`;
 test; the bad-input tests of `FixturePathCaseTest`, `DeterminismRulesTest`, `FixtureLimitsTest` and
 `SyntheticLabelTest` (the ASCII tests are never cut); then `MainTest` cases beyond usage and exit codes. Nothing on
 the stop line of spec section 16 is cut.
+
+### D12. Module 5: SUM family (worker, 2026-11-23)
+
+`preflight.rules.SumRule` with a package-private nested `record SumSpec(String code, List<String> fieldIds, String
+target, BigDecimal low, BigDecimal high)` and a table `SumRule.SPECS` of ten rows: CAF-039 (60), CAF-057 (78 to 85),
+CAF-058 (86 to 93), CAF-084 (119, 120), CAF-109 (148, 149), CAF-111 (150, 151), CAF-128 (178 to 184), CAF-129 (186
+to 192), CAF-133 (211 to 217) and CAF-204 (211 to 217). `RuleSet.all()` now lists `SumRule` after `IsinRule`. Values
+are read only through `FieldValue.read` (so `FieldMap.paths` and `ElementPaths.select`), at every path of the field,
+and added as `BigDecimal`; the severity comes from `CodeCatalogue.severity`.
+
+Choices:
+
+- `low` and `high` are read as how far below and above a target a total may be, both ends included, and `target`
+  holds one total or several joined by " or ". As absolute bounds they could not express CAF-084, whose accepted
+  totals are exactly 0 or exactly 100 with nothing between. The rows: every exact code has target `100` (CAF-084
+  `0 or 100`) with 0 and 0; CAF-204 has target `100` with 1 and 1, so 99 to 101 inclusive. Totals are compared with
+  `compareTo`, so 100.00 equals 100 (exact at the reported precision, the assumption `codes.csv` states).
+- `SumSpec` is nested in `SumRule` rather than in its own file, to stay under the ceiling (a first version with its
+  own file was 120 lines, below). The test engineer can reach it as `SumRule.SumSpec` and the table as
+  `SumRule.SPECS`, both package-private.
+- The element path of a group finding is the longest run of whole steps that every path of the group's fields in
+  `catalogue/fields.csv` starts with, short of a full path: the block that holds the group. It is computed from all
+  the paths in `fields.csv`, not only those present in the file, so a code always names the same path. For fields
+  78 to 85 it is `AIFCompleteDescription/AIFPrincipalInfo/NAVGeographicalFocus`, for 211 to 217
+  `AIFCompleteDescription/AIFIndividualInfo/RiskProfile/LiquidityRiskProfile/FinancingLiquidityProfile`, and for
+  CAF-039 `AIFCompleteDescription/AIFPrincipalInfo/AIFDescription`, the parent of the five strategy blocks.
+- The field is the group range `first-last` from the table (`78-85`); CAF-039 writes `60`.
+- A field is reported when its element is present at any of its paths. A field not reported counts as 0 and is
+  listed as `<id> not reported`; a group with none of its fields reported gives no finding (D1). Every value at every
+  path is added, so field 60 is summed over all strategy items of all five block types.
+- The rule returns nothing for a manager file: every SUM code is a fund file code.
+- The what-is-wrong text gives the values by field ID and the total, then the accepted totals and their basis, for
+  example `The percentages in fields 148-149 (148=80, 149 not reported) add up to 80, not exactly 100 (this tool's
+  assumption: no tolerance is published).` CAF-204 says `(the published tolerance)` instead. The fix reads `Correct
+  the percentages so that they add up to exactly 100. A field left out counts as 0.` Values are named by field ID
+  only, so CAF-039 shows `60=50, 60=40` without the strategy block.
+- CAF-133 and CAF-204 are checked separately on the same fields. Any total outside 99 to 101 is also not 100, so the
+  two fire together only there, which is the one pair in `catalogue/cofire.csv`.
+- `catalogue/codes.csv`: the 51 rows of the ten codes go from NOT_CHECKED, `NOT_BUILT` to IMPLEMENTED with an empty
+  reason, like the PERIOD, LEI and ISIN rows. `git diff --numstat` shows 51 lines changed, and in each only the status
+  and reason columns differ.
+
+Oracle rows: `PairedFixtureTest` ran the 25 rows of the ten SUM codes' fixtures, and all passed on the first run, so
+there is no mismatch for the manager, no entry in the disagreement log, and no oracle file was edited. The only rows
+printed as kept for a later build are the six RANK rows (CAF-055, CAF-072, CAF-083, CAF-118 twice, CAF-124).
+
+A scratch program (not committed) that runs `RuleSet.check` on `samples/esma/AIFSample.xml` printed SUM findings in
+records 2 and 3: CAF-109 (148=41, 149=20, total 61) and CAF-111 (150=0, 151=5.41, total 5.41) in both, and CAF-129
+(total 110) in record 2. They are shown as they come out (spec section 5.1); module 7's demo will print them.
+
+Not here (D11): no `SumRuleTest`. `SumBoundaryTest` and `SumFieldMembershipTest` are the test engineer's.
+
+Build: `.\mvnw.cmd -B clean verify` exit 0, BUILD SUCCESS, 65 tests run, 0 failures, 0 errors, 1 skipped
+(`InceptionDateTest`).
+
+Size: `.\demo.cmd counts` printed 2296 Java lines before this module and 2402 after (cap 3250), so the module is 106
+lines against its ceiling of 110, all in `SumRule`. A first version was 120 lines (2416, over the ceiling); it was
+cut before commit by nesting `SumSpec`, one-line bodies for `fieldRange` and the ID range, and a shorter
+common-path loop. 4 lines of the module's ceiling are left unused.
