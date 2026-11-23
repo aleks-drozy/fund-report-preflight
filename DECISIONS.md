@@ -915,3 +915,108 @@ cut before commit, in steps of 2872, 2841 and 2832:
 
 With the ceilings in D11 the test engineer (220) and the reviews and fixer (80) bring the plan to 3,132, 118 under the
 cap.
+
+## Testing team
+
+### D15. Test engineer: security fixtures, boundaries, membership, check-digit sweeps, seeded runs (2026-11-23)
+
+Plan step 6 and spec sections 11 and 17 item 2, by an agent that wrote none of the modules under test. New:
+`fixtures/security/` (`xxe.xml`, `doctype.xml`, `external-include.xsd`, each labelled test-only, ASCII, LF),
+`XmlSecurityTest`, `SumBoundaryTest`, `SumFieldMembershipTest` and `SeededCheckDigitTest`; one new test each in
+`LeiTest` (the substitution sweep) and `IsinTest` (the transposition list). No main code changed, and no oracle file
+(`fixtures/codes/**`, `catalogue/cofire.csv`, `oracle/NOTES.md`) was edited. Not written, because they were cut at
+the checkpoint (D11): the `fixtures/schema/` SCHEMA evidence fixtures, `FindingsCsvTest` and `RankRuleTest`.
+
+Choices:
+
+- `XmlSecurityTest` (criterion 8, four tests). The two DOCTYPE files are one parameterised test with two cases; each
+  must be refused with `refused: DOCTYPE not allowed` by `SecureXml.parse` and by `SchemaSet.validate` (the SAX path
+  the validator uses). `xxe.xml` declares an external entity that names a file that does not exist, so a parser that
+  read DOCTYPEs would fail with another message. `external-include.xsd` includes a URL under the reserved `.invalid`
+  domain; `SchemaSet.compile` must throw `IllegalArgumentException` with the message naming that system id. The
+  schema-hint test adds `xsi:noNamespaceSchemaLocation="AIFMD_DATMAN_V1.2.xsd"` to a copy of the AIF base in a
+  temporary folder and expects no schema error. A scratch probe (not committed) showed that a validator that follows
+  hints asks for that file and reports `cvc-elt.1.a: Cannot find the declaration of element 'AIFReportingInfo'`, so
+  the hint would change the result if it were followed. No test opens a socket: every input is a local file and the
+  include is refused before any lookup.
+- `SumBoundaryTest` (criterion 6 and the arithmetic row, 11 cases). Each case sets the fields of one SUM code in
+  memory on the AIF base filing, in the field order of `catalogue/codes.csv`, not the rule's own `SumSpec` table, so
+  the groups come from the published list. A value `-` removes the element; fields after the last value given are set
+  to 0. Each case checks the set of (code, fields) pairs that all rules report, and that every finding states the
+  exact total (for example `add up to 99.999, `), which pins `BigDecimal` addition and its scale. Cases: 99.5 (CAF-133
+  only), 98 (both), 33.33 + 33.33 + 33.34 (none; the total 100.00 is compared with 100 by value), 33.33 x 3 (CAF-057,
+  99.99), 33.333 x 3 (CAF-057, 99.999), -10 and 110 (none: a negative value enters the sum with its sign, as oracle
+  reading R11 says), CAF-084 at 0 and 0, at 100 and 0 (none) and at 50 and 49.99 (fires), CAF-109 with both fields
+  left out (not checked) and with 148 at 99.99 and 149 left out (fires, 99.99). Three decimals, and negative values in
+  fields other than 60 and 78 to 85, are schema errors in a file, so those cases are made in memory only.
+- `SumFieldMembershipTest` (spec 5.3 and 11). The groups are the SUM codes of `catalogue/codes.csv` with more than one
+  field ID, range first-last in published order. For each group field the shared helper
+  `RuleTesting.afterMembershipChange` (D14) changes that field alone at its own path and the code must fire with the
+  range; the same change at every AIF path of `catalogue/fields.csv` that ends in the same element name but belongs
+  to no field of the group must not make it fire. The test prints the counts and fails if no look-alike path was
+  tried. Run output: `SumFieldMembershipTest: changes at own paths 50, at look-alikes 4` (fields 148 and 150, 149
+  and 151, each way).
+- `LeiTest` sweep (criterion 7). Every single-character substitution (0 to 9 and A to Z) of the four ESMA sample LEIs
+  is checked with `Lei.checkDigitsValid` and with a second computation of MOD 97-10 in the test (the whole expanded
+  number taken mod 97 with `BigInteger`); the two must agree on every substitution, so the printed list of
+  cross-class substitutions that pass is exactly what MOD 97-10 gives. Every same-class one must fail. Run output:
+  `LeiTest: 1440 same-class substitutions, all fail; 10 of 1360 cross-class substitutions pass:`, then the ten, one
+  per line.
+- `IsinTest` transpositions (criterion 7). The sample ISIN `EUFR01069954` was picked because its list is the longest:
+  a scratch run over the five sample ISINs found missed adjacent swaps in it (three), in `FR0000131104` and
+  `FR0118153370` (one each, the swap of `F` and `R`), and none in the two `XX` ones. Two adjacent letters stand for two
+  two-digit blocks, and swapping them moves every digit by two places, so the double-add-double sum is unchanged; no
+  two adjacent digits of this ISIN are 0 and 9. The test asserts the list `1-2 UEFR01069954`, `2-3 EFUR01069954`,
+  `3-4 EURF01069954` and prints it.
+- `SeededCheckDigitTest` (plan step 6 and ground rule 24). `java.util.Random` with the fixed seed 20261123, 500
+  runs; each run draws a new random LEI body (18 characters) and a new random ISIN body (2 letters, then 9 letters or
+  digits), so every run uses randomness and no run without it is counted. For each body exactly one
+  check value passes (the LEI pairs 02 to 98 are 97 numbers in a row, so they meet every remainder under 97 once), and
+  one random change of the passing identifier fails: a digit for a digit or a letter for a letter in the LEI, a digit
+  for a digit in the ISIN (a letter for a letter can change two digits at once, which the ISIN method may miss). Run
+  output, the wording for any evidence that cites it: `SeededCheckDigitTest: no violation found in 500 seeded runs (all
+  500 used randomness; seed 20261123; one random LEI body and one random ISIN body per run)`.
+
+Full comparison with the oracle's expected results. Besides `PairedFixtureTest` and `CoverageTest`, a scratch program
+(`C:\scratch\fund-te\Compare.java`, not committed, run with `java -cp target/classes` from the repo root after the
+build) read every fixture of `fixtures/codes/expected.csv` through `Filings.read` and `RuleSet.check`, RANK rows
+included, and printed the oracle's set beside the code's: 58 fixtures and 60 rows; 52 fixtures the same; 6 fixtures
+differ, and they are exactly the six RANK rows (CAF-055, CAF-072 and CAF-083 fail-01, CAF-118 fail-01 and fail-02,
+CAF-124 fail-01), where the oracle expects the code and the build reports nothing because the RANK family was cut
+(D11). `PairedFixtureTest` prints those six as kept for a later build (spec section 8 step 4). Every fixture of a built
+code, every pass fixture and every `none` row agrees, and none of the 58 files fails the schema. The oracle's readings
+were also checked against the rules beyond the fixtures: R1, R3 and R4 (exact sums, CAF-084's two targets, CAF-204's
+inclusive band) and R2 and R11 (a field left out counts as 0, a group with none of its fields is not checked,
+negative values keep their sign) in `SumBoundaryTest`; R10 (look-alike paths) in `SumFieldMembershipTest`. No
+disagreement was found on any built code, so the disagreement log still has no entries.
+
+Check runs (a scratch clone of the working tree in `C:\scratch\fund-te\teeth`, not committed, each with
+`.\mvnw.cmd -B test` on the named test classes):
+
+1. Six planted changes at once: CAF-204's band widened to 98 to 102, CAF-133 reading only fields 211 to 216, `Lei`
+   leaving out the last character, `Isin` dropping the tens digit of a doubled digit, `SecureXml.parse` no longer
+   refusing DOCTYPEs, and the include resolver passing an `http` system id on instead of refusing it. Every new test
+   class failed: `XmlSecurityTest` 3 of 4 (both DOCTYPE cases, nothing thrown; the include, `IllegalStateException`
+   instead of the refusal), `LeiTest` 2 of 3 (the sweep on `54930072Q8V34SY8MT83`), `IsinTest` 3 of 4 (the
+   transposition list came out empty), `SeededCheckDigitTest`, `SumFieldMembershipTest` and all 11
+   `SumBoundaryTest` cases (here mixed with LEI and ISIN findings on the base).
+2. Only CAF-204's band widened: `SumBoundaryTest` failed exactly one case (the total of 98 gave CAF-133 alone) and
+   `SumFieldMembershipTest` failed on the seven fields of CAF-204; `SeededCheckDigitTest` passed.
+3. Only `Isin` dropping the tens digit: `SeededCheckDigitTest` failed on its ISIN line (a one-digit change of
+   `EM11LYOM1BK9` still passed).
+
+Build: `.\mvnw.cmd -B verify` exit 0, BUILD SUCCESS, 90 tests run, 0 failures, 0 errors, 1 skipped
+(`InceptionDateTest`). New or changed classes: `XmlSecurityTest` 4, `SumBoundaryTest` 11, `SumFieldMembershipTest`
+1, `SeededCheckDigitTest` 1, `LeiTest` 2 to 3, `IsinTest` 3 to 4. The README's `counts` block was refreshed from
+`.\demo.cmd counts` (`ReadmeBlocksTest` checks it); no other README text changed. The "How the tests were checked"
+section still names only the basics of `LeiTest` and `IsinTest`; adding the sweeps, the boundary and membership tests
+and the seeded line, with figures from a run, is left to the docs step (D14).
+
+Size: `.\demo.cmd counts` printed 2832 Java lines before this step and 3052 after (cap 3250), so the step is 220 lines
+against its ceiling of 220, with none left. Per file (non-blank lines that are not comment lines, before and after):
+`SumBoundaryTest` 48, `XmlSecurityTest` 42, `SumFieldMembershipTest` 41, `SeededCheckDigitTest` 41, `LeiTest` 26 to
+59, `IsinTest` 31 to 46. A first complete version was 263 lines. It was cut before commit to 220: the two DOCTYPE
+tests became one parameterised test, `SumBoundaryTest` went from 24 cases to 11 (dropping cases that an oracle
+fixture already runs, such as totals of 99 and 101, or that repeat a kind kept, such as 98.99 beside 98), the
+two seeded tests became one loop, and the membership test became one pass over `catalogue/fields.csv` per group. The
+reviews and the fixer have 198 lines left under the cap.

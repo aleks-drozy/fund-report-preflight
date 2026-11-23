@@ -1,13 +1,15 @@
 package preflight.check;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** The basics of Isin.checkDigitValid. The transposition list is the test engineer's. */
+/** Isin.checkDigitValid: known ISINs, hand-worked cases, bad input and the transpositions it misses. */
 class IsinTest {
 
     /** The five ISINs in ESMA's AIF sample (one with the prefix EU, two with XX), then the base filing's three. */
@@ -41,5 +43,22 @@ class IsinTest {
         for (String isin : bad) {
             assertFalse(Isin.checkDigitValid(isin), String.valueOf(isin));
         }
+    }
+
+    @Test
+    void theAdjacentTranspositionsTheMethodMissesInOneSampleIsinAreListed() {
+        // Two adjacent letters stand for two two-digit blocks (E, U, F and R are 14, 30, 15 and 27); swapping them
+        // moves every digit by two places, so each keeps whether it is doubled and the sum is unchanged. No two
+        // adjacent digits of this ISIN are 0 and 9, the digit swap the method misses; every other swap is caught.
+        String isin = "EUFR01069954";
+        List<String> missed = new ArrayList<>();
+        for (int i = 0; i + 1 < isin.length(); i++) {
+            String swapped = isin.substring(0, i) + isin.charAt(i + 1) + isin.charAt(i) + isin.substring(i + 2);
+            if (!swapped.equals(isin) && Isin.checkDigitValid(swapped)) {
+                missed.add((i + 1) + "-" + (i + 2) + " " + swapped);
+            }
+        }
+        System.out.println("IsinTest: adjacent swaps in " + isin + " that still pass: " + missed);
+        assertEquals(List.of("1-2 UEFR01069954", "2-3 EFUR01069954", "3-4 EURF01069954"), missed);
     }
 }

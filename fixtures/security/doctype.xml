@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TEST-ONLY SECURITY FIXTURE, NOT A REGULATORY FILING: a plain DOCTYPE with no entity. It must be refused. -->
+<!DOCTYPE AIFReportingInfo>
+<AIFReportingInfo ReportingMemberState="IE" Version="1.2" CreationDateAndTime="2026-01-15T10:00:00"/>

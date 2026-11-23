@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TEST-ONLY SECURITY FIXTURE, NOT A REGULATORY FILING: a DOCTYPE that declares an external entity. -->
+<!-- The parser must refuse the DOCTYPE before the entity is resolved; secret.txt does not exist. -->
+<!DOCTYPE AIFReportingInfo [
+ <!ENTITY secret SYSTEM "secret.txt">
+]>
+<AIFReportingInfo ReportingMemberState="IE" Version="1.2" CreationDateAndTime="2026-01-15T10:00:00">&secret;</AIFReportingInfo>

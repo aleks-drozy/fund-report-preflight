@@ -103,7 +103,7 @@ one status:
 From `.\demo.cmd counts`:
 
 ```
-Java lines (non-blank, non-comment, src/main, src/test and tools): 2832 in 62 files (cap 3250)
+Java lines (non-blank, non-comment, src/main, src/test and tools): 3052 in 66 files (cap 3250)
 Longest line: 120 characters at src/main/java/preflight/report/TextReport.java:57 (limit 120)
 Largest class: 134 lines in src/main/java/preflight/xml/SchemaSet.java (limit 200)
 ```
