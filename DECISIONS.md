@@ -318,3 +318,61 @@ after it.
 `git rev-parse HEAD` after the commit in O2: `c2f193c0eed725c2056fb61548beda8040a1fe3d` (short `c2f193c`), message
 `test: paired fixtures and co-firing table from the oracle step`. `git ls-files --eol fixtures/codes
 catalogue/cofire.csv oracle` shows `i/lf w/lf` for all 61 committed oracle files.
+
+## Build modules
+
+### D7. Module 1: hygiene tests (worker, 2026-11-23)
+
+Seven test classes and one shared helper, all in the test package `preflight` (`AsciiOutputTest` calls the
+package-private `Main.run`): `AsciiSourceTest`, `AsciiOutputTest`, `StructureTest`, `FixturePathCaseTest`,
+`DeterminismRulesTest`, `FixtureLimitsTest`, `SyntheticLabelTest`, and `RepoFiles` (sorted file walk, path with
+forward slashes, first non-ASCII byte). Every class except `StructureTest` and `AsciiOutputTest` has a test that
+feeds its check bad input and asserts the exact problems reported.
+
+Choices:
+
+- `AsciiSourceTest` reads every `.java`, `.md`, `.yml`, `.cmd`, `.sh`, `.properties`, `.csv`, `.xml`, `.xsd` and
+  `.txt` file, plus `LICENSE`, `mvnw`, `.gitattributes` and `.gitignore`, under every top-level entry except
+  `.git`, `target` and `report`. The exemption is exactly the three files in `schema/esma-v1.2/`, and the test also
+  fails if any of the three is missing. Any other XSD (for example the test engineer's security fixture) must be
+  ASCII.
+- `AsciiOutputTest` runs no arguments, `demo`, `counts` and an unknown command (the usage line). Each module that
+  adds a command adds it to `COMMANDS`.
+- `DeterminismRulesTest` scans `src/main/java`, comments included, for the failover-bench list and also for
+  `java.util.HashMap` and `java.util.HashSet`, `Locale.getDefault`, `TimeZone.getDefault`, and `.toUpperCase()` and
+  `.toLowerCase()` with no argument (they use the default locale; plan ground rule 29). The qualified names were
+  added after a check run showed `new java.util.HashMap` slipping past `new HashMap`. The reflection names are
+  left out on purpose: acceptance criterion 24 greps `src` for them, and this test file would match that grep.
+- `FixturePathCaseTest` compares, with `Path.toRealPath()`, a fixed list of data files, every `fixture` value in
+  `fixtures/codes/expected.csv`, and every `fixture` value in `catalogue/schema-evidence.csv`. Contract for module
+  8: `schema-evidence.csv` has a column named `fixture` that holds the path from the repo root (for example
+  `fixtures/schema/<CODE>-01.xml`); the test fails if the file exists without that column. While the file does
+  not exist the test prints a line saying so and checks no paths from it. A module that opens another data file
+  by a fixed path adds it to `DATA_FILES`.
+- `FixtureLimitsTest` uses 15,647 bytes (D2) for every XML file under `fixtures/` and `samples/demo`. The oracle's
+  limit of 60 counts the XML files in `fixtures/codes` outside the `CAF-011` folder, because the two hand-written
+  CAF-011 fixtures count toward the 80 only. `fixtures/security`, once it exists, must hold exactly `doctype.xml`,
+  `external-include.xsd` and `xxe.xml`.
+- `SyntheticLabelTest` reads every XML file under `fixtures/` and `samples/` except `samples/esma` and
+  `fixtures/security`. Line 1 is the declaration and line 2 the SYNTHETIC comment; every element whose name ends in
+  `Name` contains FICTIONAL, and there is at least one; every element whose name ends in `LEI` starts
+  `TEST00FICTIONAL` ignoring case (D5); every element with `ISIN` in its name starts `XX`. It also checks the
+  `<!-- FICTIONAL LEI -->` and `<!-- FICTIONAL ISIN -->` comment on the line above each, as
+  `docs/FIXTURES_AND_COVERAGE.md` section 2 asks. The 2 base filings and 58 oracle files pass.
+
+Check run (not committed): a local clone in `C:\scratch\fund-m1-teeth` with the new tests and planted breaks: a
+non-ASCII byte in a new `docs` file, a stray unlabelled XML file in `fixtures/zz/`, a main class with
+`new java.util.HashMap` and a `String.format` without `Locale.ROOT`, the folder `CAF-003` renamed to `caf-003`,
+and an empty folder `CAF-999`. `AsciiSourceTest`, `DeterminismRulesTest`, `FixtureLimitsTest`,
+`SyntheticLabelTest` and `FixturePathCaseTest` each failed and named the planted file. On Windows a folder
+`Caf-003` beside `CAF-003` is the same folder, so the case check was shown by the rename.
+
+Build: `.\mvnw.cmd -B verify` exit 0, BUILD SUCCESS, 35 tests run, 0 failures, 0 errors, 0 skipped.
+
+Size: `.\demo.cmd counts` printed 888 Java lines before this module and 1293 after (cap 3250), so the module is
+405 lines against its budget of 200. Per file (from `LineCounter`): `SyntheticLabelTest` 78,
+`FixturePathCaseTest` 74, `FixtureLimitsTest` 68, `DeterminismRulesTest` 53, `AsciiSourceTest` 51, `RepoFiles` 37,
+`AsciiOutputTest` 23, `StructureTest` 21. Seven classes with their imports and a bad-input test each did not fit
+in 200 lines; this is the smallest version that keeps a failure case for every check with logic of its own. With
+the other budgets in `docs/BUILD_PLAN.md` unchanged the plan now adds up to 2,733 lines before the test engineer,
+above the 2,550 target and 517 under the cap. Left for the manager.
