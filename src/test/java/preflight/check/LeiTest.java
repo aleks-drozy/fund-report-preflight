@@ -62,6 +62,8 @@ class LeiTest {
         System.out.println("LeiTest: " + tried[0] + " same-class substitutions, all fail; " + passing.size() + " of "
                 + tried[1] + " cross-class substitutions pass:");
         passing.forEach(line -> System.out.println("  " + line));
+        // four LEIs, 20 positions, 35 other characters each: every substitution was tried
+        assertEquals(4 * 20 * 35, tried[0] + tried[1]);
     }
 
     /** The remainder under 97 of the LEI with each letter written as two digits, taken whole with BigInteger. */

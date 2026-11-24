@@ -50,7 +50,7 @@ class FixtureLimitsTest {
         limit(found, RepoFiles.under(fixtures.resolve("schema"), ".xml").size(), 15, "XML files in fixtures/schema");
         List<String> security = RepoFiles.under(fixtures.resolve("security"), "").stream()
                 .map(p -> p.getFileName().toString()).toList();
-        if (!security.isEmpty() && !security.equals(SECURITY_FILES)) {
+        if (!security.equals(SECURITY_FILES)) {
             found.add("fixtures/security must hold exactly " + SECURITY_FILES);
         }
         List<Path> xml = new ArrayList<>(RepoFiles.under(fixtures, ".xml"));

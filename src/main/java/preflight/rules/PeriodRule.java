@@ -38,8 +38,8 @@ public final class PeriodRule implements Rule {
         FieldValue endValue = FieldValue.read(record, fields, kind, "7").get(0);
         String type = FieldValue.read(record, fields, kind, "8").get(0).text();
         int year = Integer.parseInt(withoutZone(FieldValue.read(record, fields, kind, "9").get(0).text()));
-        LocalDate start = LocalDate.parse(withoutZone(startValue.text()));
-        LocalDate end = LocalDate.parse(withoutZone(endValue.text()));
+        LocalDate start = date(startValue.text());
+        LocalDate end = date(endValue.text());
 
         List<Finding> found = new ArrayList<>();
         if (start.getYear() != year) {
@@ -58,11 +58,19 @@ public final class PeriodRule implements Rule {
             found.add(Finding.of(filing, record, codes, endCode, endValue, "The end date " + end
                     + " is not in the reporting year " + year + ".", "Use an end date in " + year + "."));
         }
+        Optional<LocalDate> last = lastDay(type, year);
+        if (last.isPresent() && start.isAfter(last.get())) {
+            // no end date is both later than the start and within the period, so one finding points at the start
+            found.add(Finding.of(filing, record, codes, endCode, endValue, "No end date fits: the start date " + start
+                    + " is after " + last.get() + ", the last day of period " + type + " " + year + ".",
+                    "Use a start date no later than " + last.get() + ", such as " + allowedStarts(type, year).get(0)
+                    + ", or correct the period type."));
+            return found;
+        }
         if (!end.isAfter(start)) {
             found.add(Finding.of(filing, record, codes, endCode, endValue, "The end date " + end
                     + " is not later than the start date " + start + ".", "Use an end date after " + start + "."));
         }
-        Optional<LocalDate> last = lastDay(type, year);
         if (last.isPresent() && end.isAfter(last.get())) {
             found.add(Finding.of(filing, record, codes, endCode, endValue, "The end date " + end + " is after "
                     + last.get() + ", the last day of period " + type + " " + year + ".",
@@ -96,6 +104,16 @@ public final class PeriodRule implements Rule {
             default -> 0;
         };
         return month == 0 ? Optional.empty() : Optional.of(YearMonth.of(year, month).atEndOfMonth());
+    }
+
+    /**
+     * An xs:date as a LocalDate. xs:date allows a year of more than four digits without a sign, which LocalDate.parse
+     * reads only with a plus sign in front. A year LocalDate cannot hold is a DateTimeException, which
+     * FileResult.checkAll turns into a refusal.
+     */
+    private static LocalDate date(String text) {
+        String value = withoutZone(text);
+        return LocalDate.parse(value.matches("[0-9]{5,}-.*") ? "+" + value : value);
     }
 
     /** The value without the time zone (Z, +01:00 or -05:00) that xs:date and xs:gYear allow at the end. */

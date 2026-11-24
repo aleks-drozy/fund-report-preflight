@@ -2,6 +2,8 @@ package preflight.report;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
@@ -32,12 +34,21 @@ class VerdictTest {
         SchemaError err = new SchemaError(9, 48, "cvc-enumeration-valid");
         assertEquals("FAILS THE ESMA SCHEMA (1 error)", Verdict.of(List.of(err), List.of(finding("A CONTENT_ERROR"))));
         assertEquals("FAILS THE ESMA SCHEMA (2 errors)", Verdict.of(List.of(err, err), List.of()));
+        // the validator's general message after the one on a bad value is listed but not counted
+        SchemaError followOn = new SchemaError(9, 48, "cvc-type.3.1.3: The value 'Q5' of element is not valid.");
+        assertEquals("FAILS THE ESMA SCHEMA (1 error)", Verdict.of(List.of(err, followOn), List.of()));
     }
 
     /** The demo prints this report and the coverage line; check prints the report, coverage the whole table. */
     @Test
-    void noReportOnTheDemoFilesAndNoCoverageTableUsesAForbiddenPhrase() throws Exception {
-        assertEquals(List.of(), forbidden(TextReport.format(FileResult.checkAll(SampleOutput.DEMO_FILES))));
+    void noReportOnTheDemoOrFixtureFilesAndNoCoverageTableUsesAForbiddenPhrase() throws Exception {
+        assertEquals(List.of(), forbidden(TextReport.format(FileResult.checkAll(SampleOutput.DEMO_FILES,
+                FileResult.ROOT))));
+        // check on every content fixture, so the PERIOD texts are scanned too
+        try (Stream<Path> walk = Files.walk(Path.of("fixtures", "codes"))) {
+            List<String> fixtures = walk.map(Path::toString).filter(name -> name.endsWith(".xml")).sorted().toList();
+            assertEquals(List.of(), forbidden(TextReport.format(FileResult.checkAll(fixtures, Path.of("")))));
+        }
         assertEquals(List.of(), forbidden(CoverageReport.format(RuleTesting.CODES)));
         assertEquals(List.of("Ready", "will be REJECTED"), forbidden("Ready to file, it will be REJECTED; already."));
     }

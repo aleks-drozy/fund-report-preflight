@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,8 +14,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import preflight.catalogue.CodeCatalogue;
 import preflight.catalogue.CodeRow;
 import preflight.catalogue.Csv;
 import preflight.catalogue.Status;
@@ -42,12 +47,17 @@ class PairedFixtureTest {
         Set<String> codesWithAFailFixture = new TreeSet<>();
         for (Map.Entry<String, List<List<String>>> entry : ROWS_BY_FIXTURE.entrySet()) {
             Set<String> expected = new TreeSet<>();
+            String folder = entry.getKey().substring(0, entry.getKey().indexOf('/'));
+            if (entry.getKey().contains("/fail-")
+                    && entry.getValue().stream().noneMatch(row -> folder.equals(row.get(1)))) {
+                problems.add(entry.getKey() + ": a fail fixture with no row for its own folder's code");
+            }
             for (List<String> row : entry.getValue()) {
                 String code = row.get(1);
                 if (code.equals("none")) {
                     continue;
                 }
-                if (inScope(code)) {
+                if (inScope(RuleTesting.CODES, code)) {
                     expected.add(code + " " + row.get(2));
                     if (entry.getKey().startsWith(code + "/fail-")) {
                         codesWithAFailFixture.add(code);
@@ -67,6 +77,31 @@ class PairedFixtureTest {
                 assertTrue(codesWithAFailFixture.contains(row.code()), row.code() + " has no fail fixture that ran");
             }
         }
+    }
+
+    /** Every file in fixtures/codes but the hand-written CAF-011 pair has a row, so no fixture goes unrun. */
+    @Test
+    void everyFixtureFileHasARow() throws Exception {
+        try (Stream<Path> walk = Files.walk(FIXTURES)) {
+            for (Path file : walk.filter(Files::isRegularFile).toList()) {
+                String name = FIXTURES.relativize(file).toString().replace('\\', '/');
+                boolean listed = ROWS_BY_FIXTURE.containsKey(name) || name.equals("expected.csv");
+                assertTrue(listed || name.startsWith("CAF-011/"), name + " has no row in expected.csv");
+            }
+        }
+    }
+
+    /** Each rule's id and codes agree with catalogue/codes.csv, so the checked figure counts what the rules report. */
+    @Test
+    void eachRuleReportsExactlyTheCodesTheCatalogueGivesIt() {
+        Set<String> fromRules = new TreeSet<>();
+        for (Rule rule : RuleSet.all()) {
+            rule.codes().forEach(code -> RuleTesting.CODES.rowsOf(code).forEach(row -> assertEquals(rule.id(),
+                    row.ruleId(), code)));
+            fromRules.addAll(rule.codes());
+        }
+        assertEquals(new TreeSet<>(RuleTesting.CODES.rows().stream().filter(row -> row.status() == Status.IMPLEMENTED
+                || row.status() == Status.PARTIAL).map(CodeRow::code).toList()), fromRules);
     }
 
     @Test
@@ -104,17 +139,24 @@ class PairedFixtureTest {
         assertEquals(List.of(), problems);
     }
 
+    /** On a made-up catalogue, so a change to a real code's status cannot break this test. */
     @Test
-    void eachRowIsRunKeptOrRefusedByItsCodesStatus() {
-        assertTrue(inScope("CAF-013"));
-        assertFalse(inScope("CAM-016"));
-        assertThrows(AssertionError.class, () -> inScope("CAF-005"));
-        assertThrows(AssertionError.class, () -> inScope("CAF-999"));
+    void eachRowIsRunKeptOrRefusedByItsCodesStatus(@TempDir Path tmp) throws Exception {
+        CodeCatalogue codes = CodeCatalogue.load(Files.writeString(tmp.resolve("codes.csv"), """
+                code,file_kind,field_id,published_severity,status,reason,rule_id,summary
+                CAF-001,AIF,1,Content error,IMPLEMENTED,,SUM,a
+                CAF-002,AIF,2,Content error,NOT_CHECKED,NOT_BUILT,RANK,b
+                CAF-003,AIF,3,Content error,NOT_CHECKED,REFERENCE_DATA,,c
+                """, StandardCharsets.UTF_8));
+        assertTrue(inScope(codes, "CAF-001"));
+        assertFalse(inScope(codes, "CAF-002"));
+        assertThrows(AssertionError.class, () -> inScope(codes, "CAF-003"));
+        assertThrows(AssertionError.class, () -> inScope(codes, "CAF-999"));
     }
 
     /** True to run a row, false to keep it for a later build; any other status, or no such code, fails. */
-    private static boolean inScope(String code) {
-        for (CodeRow row : RuleTesting.CODES.rows()) {
+    private static boolean inScope(CodeCatalogue codes, String code) {
+        for (CodeRow row : codes.rows()) {
             if (row.code().equals(code)) {
                 if (row.status() == Status.IMPLEMENTED || row.status() == Status.PARTIAL) {
                     return true;

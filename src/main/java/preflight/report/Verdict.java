@@ -21,7 +21,8 @@ public final class Verdict {
     public static String of(List<SchemaError> errors, List<Finding> findings) {
         // a count of 1 takes the singular: "1 error", "1 PUBLISHED CHECK", "1 WARNING"
         if (!errors.isEmpty()) {
-            return "FAILS THE ESMA SCHEMA (" + errors.size() + (errors.size() == 1 ? " error)" : " errors)");
+            long count = counted(errors);
+            return "FAILS THE ESMA SCHEMA (" + count + (count == 1 ? " error)" : " errors)");
         }
         long failed = codesWith(findings, PublishedSeverity.CONTENT_ERROR);
         if (failed > 0) {
@@ -39,8 +40,18 @@ public final class Verdict {
         return severity == PublishedSeverity.NONE ? "INFO" : severity.name().replace('_', ' ');
     }
 
+    /**
+     * The schema errors a verdict counts. After the error on a bad value the validator reports a general one at the
+     * same place (cvc-type.3.1.3 for an element, cvc-attribute.3 for an attribute); that one is listed, not counted.
+     */
+    public static long counted(List<SchemaError> errors) {
+        String followOn = "cvc-(type\\.3\\.1\\.3|attribute\\.3):.*";
+        long own = errors.stream().filter(e -> !e.message().matches(followOn)).count();
+        return errors.isEmpty() ? 0 : Math.max(1, own);
+    }
+
     /** The note after every verdict. Both figures are counted from the catalogue, never typed in. */
-    public static String checked(CodeCatalogue codes) {
+    public static String note(CodeCatalogue codes) {
         long checked = codes.rows().stream().filter(row -> row.status() == Status.IMPLEMENTED
                 || row.status() == Status.PARTIAL).map(CodeRow::code).distinct().count();
         return "(" + checked + " of " + codes.codes().size() + " published codes checked; see COVERAGE.md)";

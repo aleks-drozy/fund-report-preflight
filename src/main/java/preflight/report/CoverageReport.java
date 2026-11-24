@@ -7,9 +7,9 @@ import preflight.catalogue.CodeRow;
 import preflight.catalogue.Status;
 
 /**
- * COVERAGE.md (spec section 5.3): the summary line, then one table row per published code with this tool's status.
- * Every figure is a number of codes, read from each code's first row; CoverageTest checks that a code's rows share
- * one status and reason, and that the fixtures back each status.
+ * COVERAGE.md (spec section 5.3): the output header line, the summary line, then one table row per published code
+ * with this tool's status. Every figure is a number of codes, read from each code's first row; CoverageTest checks
+ * that a code's rows share one status and reason, and that the fixtures back each status.
  */
 public final class CoverageReport {
 
@@ -18,15 +18,20 @@ public final class CoverageReport {
 
     /** The whole file, codes in sorted order. Lines end with a line feed on every operating system. */
     public static String format(CodeCatalogue codes) {
-        StringBuilder sb = new StringBuilder("# Coverage\n\n" + summary(codes) + "\n\n| Code | File kind | Field IDs |"
-                + " Severity | Status | Reason | Summary |\n|---|---|---|---|---|---|---|\n");
+        StringBuilder sb = new StringBuilder("# Coverage\n\n" + TextReport.HEADER + "\n\n" + summary(codes) + "\n\n");
+        sb.append("| Code | File kind | Field IDs | Severity | Status | Reason | Summary |\n");
+        sb.append("|---|---|---|---|---|---|---|\n");
         for (String code : codes.codes()) {
-            CodeRow row = codes.rowsOf(code).get(0);
-            String ids = String.join(", ", codes.rowsOf(code).stream().map(CodeRow::fieldId).toList());
-            // CAM-016 is published without a field ID; a bar in a summary would end its table cell
-            sb.append("| ").append(String.join(" | ", code, row.kind().name(), ids.isEmpty() ? "none published" : ids,
-                    row.severity().published(), row.status().name().replace('_', ' '), row.reason(),
-                    row.summary().replace("|", "\\|"))).append(" |\n");
+            List<CodeRow> rows = codes.rowsOf(code);
+            CodeRow row = rows.get(0);
+            String ids = String.join(", ", rows.stream().map(CodeRow::fieldId).toList());
+            // CAM-016 is published without a field ID
+            String fieldIds = ids.isEmpty() ? "none published" : ids;
+            String status = row.status().name().replace('_', ' ');
+            // a bar in a summary would end its table cell
+            String summary = row.summary().replace("|", "\\|");
+            sb.append("| ").append(String.join(" | ", code, row.kind().name(), fieldIds, row.severity().published(),
+                    status, row.reason(), summary)).append(" |\n");
         }
         return sb.toString();
     }
@@ -37,12 +42,15 @@ public final class CoverageReport {
         return String.format(Locale.ROOT, "%d of %d published codes checked in full, %d in part, %d enforced by the"
                 + " ESMA schema (each shown by a fixture), %d not checked (%d of them need reference data held by the"
                 + " regulator)", count(first, Status.IMPLEMENTED), first.size(), count(first, Status.PARTIAL),
-                count(first, Status.SCHEMA), count(first, Status.NOT_CHECKED),
-                first.stream().filter(row -> row.status() == Status.NOT_CHECKED
-                        && row.reason().equals("REFERENCE_DATA")).count());
+                count(first, Status.SCHEMA), count(first, Status.NOT_CHECKED), countReferenceData(first));
     }
 
     private static long count(List<CodeRow> rows, Status status) {
         return rows.stream().filter(row -> row.status() == status).count();
+    }
+
+    private static long countReferenceData(List<CodeRow> rows) {
+        return rows.stream().filter(row -> row.status() == Status.NOT_CHECKED && row.reason().equals("REFERENCE_DATA"))
+                .count();
     }
 }

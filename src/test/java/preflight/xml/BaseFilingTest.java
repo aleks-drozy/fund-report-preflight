@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -46,7 +47,12 @@ class BaseFilingTest {
     @Test
     void everyContentFixtureAndDemoFilePassesTheSchema() throws Exception {
         List<String> failures = new ArrayList<>();
-        for (Path file : xmlFiles(Path.of("fixtures", "codes"), Path.of("samples", "demo"))) {
+        List<Path> files = xmlFiles(Path.of("fixtures", "codes"), Path.of("samples", "demo"));
+        // at least every fixture expected.csv names, plus the three demo files, so an empty folder cannot pass
+        long named = Files.readAllLines(Path.of("fixtures", "codes", "expected.csv")).stream().skip(1)
+                .map(line -> line.split(",")[0]).distinct().count();
+        assertTrue(files.size() >= named + 3, files.size() + " files for " + named + " fixtures");
+        for (Path file : files) {
             List<SchemaError> errors = schemas.validate(file, kindOf(file));
             if (!errors.isEmpty()) {
                 failures.add(file + ": " + errors.get(0));
@@ -77,10 +83,9 @@ class BaseFilingTest {
     private static List<Path> xmlFiles(Path... dirs) throws IOException {
         List<Path> files = new ArrayList<>();
         for (Path dir : dirs) {
-            if (Files.isDirectory(dir)) {
-                try (Stream<Path> walk = Files.walk(dir)) {
-                    walk.filter(p -> p.toString().endsWith(".xml")).sorted().forEach(files::add);
-                }
+            try (Stream<Path> walk = Files.walk(dir)) {
+                // any case of the suffix, so a file named .XML is checked too
+                walk.filter(p -> p.toString().toLowerCase(Locale.ROOT).endsWith(".xml")).sorted().forEach(files::add);
             }
         }
         return files;

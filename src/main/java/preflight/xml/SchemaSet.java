@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -58,6 +59,7 @@ public final class SchemaSet {
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
             factory.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
             factory.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+            factory.setProperty(SecureXml.LOCALE, Locale.ROOT);
             factory.setResourceResolver(new LocalOnlyResolver(allowedDir.toAbsolutePath().normalize()));
             byte[] bytes = Files.readAllBytes(xsd);
             return factory.newSchema(new StreamSource(new ByteArrayInputStream(bytes), xsd.toUri().toString()));
@@ -70,21 +72,26 @@ public final class SchemaSet {
 
     /** Validates one file against the schema for its kind. An empty list means no schema errors. */
     public List<SchemaError> validate(Path file, FileKind kind) throws RefusedInputException {
+        return validate(SecureXml.read(file), file, kind);
+    }
+
+    /** Validates bytes read from the file; line and column numbers are those of the file. */
+    public List<SchemaError> validate(byte[] bytes, Path file, FileKind kind) throws RefusedInputException {
         List<SchemaError> errors = new ArrayList<>();
         try {
             Validator validator = schemas.get(kind).newValidator();
             validator.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
             validator.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+            validator.setProperty(SecureXml.LOCALE, Locale.ROOT);
             validator.setResourceResolver(new LocalOnlyResolver(dir));
             validator.setErrorHandler(collector(errors));
-            InputSource input = new InputSource(file.toUri().toString());
+            InputSource input = new InputSource(new ByteArrayInputStream(bytes));
+            input.setSystemId(file.toUri().toString());
             validator.validate(new SAXSource(SecureXml.saxReader(), input));
         } catch (SAXParseException e) {
             throw SecureXml.refusal(e);
-        } catch (SAXException | ParserConfigurationException e) {
-            throw new RefusedInputException("refused: " + e.getMessage());
-        } catch (IOException e) {
-            throw new RefusedInputException("refused: cannot read " + file + ": " + e.getMessage());
+        } catch (SAXException | ParserConfigurationException | IOException e) {
+            throw new RefusedInputException(SecureXml.printable("refused: " + e.getMessage()));
         }
         return errors;
     }
@@ -98,7 +105,9 @@ public final class SchemaSet {
 
             @Override
             public void error(SAXParseException e) {
-                errors.add(new SchemaError(e.getLineNumber(), e.getColumnNumber(), e.getMessage()));
+                // the message quotes values from the file, so it is made printable like any other input text
+                String message = SecureXml.printable(e.getMessage());
+                errors.add(new SchemaError(e.getLineNumber(), e.getColumnNumber(), message));
             }
 
             @Override

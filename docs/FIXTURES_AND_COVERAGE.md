@@ -4,6 +4,9 @@ The contract between the paired fixtures, the rules and the coverage figures. Wr
 rule exists. The oracle step works from the same text (its brief repeats it), so a change here after the oracle
 step is a recorded decision in `DECISIONS.md`.
 
+Note added 2026-11-24 (review fixes): the RANK family was cut at the size checkpoint (`DECISIONS.md` D11); 21 of the 26 codes are
+built. The 26 below are the codes the oracle step wrote fixtures for.
+
 ## 1. Base filings
 
 - `fixtures/base/aif-base.xml`: one fund record, AIF content type 2, Q4 2025, member state IE. It carries every
@@ -62,8 +65,9 @@ From spec section 7, enforced by `FixtureLimitsTest`:
 - At most 60 XML files in `fixtures/codes` from the oracle step, for the 26 codes. At most 80 XML files in
   `fixtures/codes`, `fixtures/base` and `samples/demo` together (the two hand-written CAF-011 fixtures count here).
 - At most 15 XML files in `fixtures/schema`. `fixtures/security` holds exactly its three files.
-- Per-file size: the smallest XSD-valid AIF base with the needed blocks is over 8 KB, so the limit is the measured
-  size of `fixtures/base/aif-base.xml` plus 2,048 bytes. The figures are in `DECISIONS.md` (D2).
+- Per-file size: an XSD-valid AIF base with the needed blocks is over 8 KB, so the limit is the measured size of
+  `fixtures/base/aif-base.xml`, kept indented so that fixture diffs show one line (D2), plus 2,048 bytes. The
+  figures are in `DECISIONS.md` (D2).
 
 ## 6. Coverage definition
 

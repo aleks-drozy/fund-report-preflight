@@ -1,5 +1,7 @@
 # Coverage
 
+FUND REPORT PRE-FLIGHT | AIFMD Annex IV XML, ESMA XSD v1.2 | offline, submits nothing | not affiliated with ESMA or the Central Bank of Ireland, not a compliance tool
+
 21 of 183 published codes checked in full, 0 in part, 0 enforced by the ESMA schema (each shown by a fixture), 162 not checked (34 of them need reference data held by the regulator)
 
 | Code | File kind | Field IDs | Severity | Status | Reason | Summary |
@@ -41,7 +43,7 @@
 | CAF-036 | AIF | 58 | Content error | NOT CHECKED | NOT_BUILT | The strategy block reported matches the predominant AIF type. |
 | CAF-037 | AIF | 58 | Content error | NOT CHECKED | NOT_BUILT | Only one strategy block is reported unless the predominant type is NONE; and a multi-strategy code comes with at least two other strategy codes. |
 | CAF-038 | AIF | 59 | Content error | NOT CHECKED | NOT_BUILT | A multi-strategy code is marked as the primary strategy. |
-| CAF-039 | AIF | 60 | Content error | IMPLEMENTED |  | The investment strategy NAV percentages (field 60 in every strategy block) add up to 100. Assumption: exact at the reported precision because no tolerance is published. A missing field counts as 0 and a group with none of its fields reported is not checked. |
+| CAF-039 | AIF | 60 | Content error | IMPLEMENTED |  | The investment strategy NAV percentages (field 60 in every strategy block) add up to 100. Assumption: exact at the reported precision because the code's published control states no tolerance. A missing field counts as 0 and a group with none of its fields reported is not checked. |
 | CAF-040 | AIF | 60 | Content error | NOT CHECKED | NOT_BUILT | A multi-strategy code carries no NAV percentage. |
 | CAF-041 | AIF | 61 | Content error | NOT CHECKED | NOT_BUILT | A description is given for each other-strategy code. |
 | CAF-042 | AIF | 66 | Content error | NOT CHECKED | NOT_BUILT | Each main instrument has an instrument code type unless its sub-asset type is NTA_NTA_NOTA (then it is left out). |
@@ -59,8 +61,8 @@
 | CAF-054 | AIF | 76 | Content error | NOT CHECKED | NOT_BUILT | Each main instrument has a position value unless its sub-asset type is NTA_NTA_NOTA (then it is left out). |
 | CAF-055 | AIF | 76 | Content error | NOT CHECKED | NOT_BUILT | The position value of the five main instruments (field 76) does not increase as the rank number increases (rank 1 is at least rank 2 and so on) within the same block. Equal values are allowed. Items without a value are skipped. |
 | CAF-056 | AIF | 77 | Content error | NOT CHECKED | NOT_BUILT | A short position hedging percentage is given only for a short position. |
-| CAF-057 | AIF | 78, 79, 80, 81, 82, 83, 84, 85 | Content error | IMPLEMENTED |  | The regional NAV percentages (fields 78 to 85) add up to 100. Assumption: exact at the reported precision because no tolerance is published. A missing field counts as 0 and a group with none of its fields reported is not checked. |
-| CAF-058 | AIF | 86, 87, 88, 89, 90, 91, 92, 93 | Content error | IMPLEMENTED |  | The regional AuM percentages (fields 86 to 93) add up to 100. Assumption: exact at the reported precision because no tolerance is published. A missing field counts as 0 and a group with none of its fields reported is not checked. |
+| CAF-057 | AIF | 78, 79, 80, 81, 82, 83, 84, 85 | Content error | IMPLEMENTED |  | The regional NAV percentages (fields 78 to 85) add up to 100. Assumption: exact at the reported precision because the code's published control states no tolerance. A missing field counts as 0 and a group with none of its fields reported is not checked. |
+| CAF-058 | AIF | 86, 87, 88, 89, 90, 91, 92, 93 | Content error | IMPLEMENTED |  | The regional AuM percentages (fields 86 to 93) add up to 100. Assumption: exact at the reported precision because the code's published control states no tolerance. A missing field counts as 0 and a group with none of its fields reported is not checked. |
 | CAF-059 | AIF | 96 | Content error | NOT CHECKED | NOT_BUILT | Each principal exposure has a sub-asset type unless its macro asset type is NTA (then it is left out). |
 | CAF-060 | AIF | 97 | Content error | NOT CHECKED | NOT_BUILT | Each principal exposure has a position type unless its macro asset type is NTA (then it is left out). |
 | CAF-061 | AIF | 98 | Content error | NOT CHECKED | NOT_BUILT | Each principal exposure has an aggregated value unless its macro asset type is NTA (then it is left out). |
@@ -86,7 +88,7 @@
 | CAF-081 | AIF | 116 | Content error | NOT CHECKED | NOT_BUILT | The principal market MIC is given when the market code type is MIC and left out otherwise. |
 | CAF-082 | AIF | 117 | Content error | NOT CHECKED | NOT_BUILT | The principal market aggregated value is given unless the market code type is NOT (then it is left out). |
 | CAF-083 | AIF | 117 | Content error | NOT CHECKED | NOT_BUILT | The aggregated value of the three principal markets (field 117) does not increase as the rank number increases (rank 1 is at least rank 2 and so on) within the same block. Equal values are allowed. Items without a value are skipped. |
-| CAF-084 | AIF | 119, 120 | Content error | IMPLEMENTED |  | The professional and retail investor percentages (fields 119 and 120) add up to 0 or to 100. Assumption: exact at the reported precision because no tolerance is published. A missing field counts as 0 and a group with none of its fields reported is not checked. |
+| CAF-084 | AIF | 119, 120 | Content error | IMPLEMENTED |  | The professional and retail investor percentages (fields 119 and 120) add up to 0 or to 100. Assumption: exact at the reported precision because the code's published control states no tolerance. A missing field counts as 0 and a group with none of its fields reported is not checked. |
 | CAF-085 | AIF | 122 | Content error | NOT CHECKED | NOT_BUILT | A gross value of an individual exposure is given only for the FX and interest rate sub-asset types the control names. |
 | CAF-086 | AIF | 123 | Content error | NOT CHECKED | NOT_BUILT | A long value of an individual exposure is left out for the FX and interest rate sub-asset types the control names. |
 | CAF-087 | AIF | 124 | Content error | NOT CHECKED | NOT_BUILT | A short value of an individual exposure is left out for the FX and interest rate sub-asset types the control names. |
@@ -111,8 +113,8 @@
 | CAF-106 | AIF | 302 | Content error | NOT CHECKED | NOT_BUILT | A VaR value is given for the VAR type and left out otherwise. |
 | CAF-107 | AIF | 146 | Content error | NOT CHECKED | NOT_BUILT | A VaR calculation method is given for the VAR type and left out otherwise. |
 | CAF-108 | AIF | 147 | Content error | NOT CHECKED | NOT_BUILT | A risk measure description is given when the risk measure value is 0. |
-| CAF-109 | AIF | 148, 149 | Content error | IMPLEMENTED |  | The regulated exchange and OTC percentages for securities (fields 148 and 149) add up to 100. Assumption: exact at the reported precision because no tolerance is published. A missing field counts as 0 and a group with none of its fields reported is not checked. |
-| CAF-111 | AIF | 150, 151 | Content error | IMPLEMENTED |  | The regulated exchange and OTC percentages for derivatives (fields 150 and 151) add up to 100. Assumption: exact at the reported precision because no tolerance is published. A missing field counts as 0 and a group with none of its fields reported is not checked. |
+| CAF-109 | AIF | 148, 149 | Content error | IMPLEMENTED |  | The regulated exchange and OTC percentages for securities (fields 148 and 149) add up to 100. Assumption: exact at the reported precision because the code's published control states no tolerance. A missing field counts as 0 and a group with none of its fields reported is not checked. |
+| CAF-111 | AIF | 150, 151 | Content error | IMPLEMENTED |  | The regulated exchange and OTC percentages for derivatives (fields 150 and 151) add up to 100. Assumption: exact at the reported precision because the code's published control states no tolerance. A missing field counts as 0 and a group with none of its fields reported is not checked. |
 | CAF-113 | AIF | 162 | Content error | NOT CHECKED | NOT_BUILT | In each rank of the counterparties the AIF is most exposed to the name is given when the exposure flag is true and left out otherwise. |
 | CAF-114 | AIF | 163 | Content error | NOT CHECKED | NOT_BUILT | The LEI of each counterparty the AIF is most exposed to (field 163) has two check digits that are right under ISO 7064. |
 | CAF-115 | AIF | 163 | Content error | NOT CHECKED | NOT_BUILT | In each rank of the counterparties the AIF is most exposed to the LEI is left out when the exposure flag is false. |
@@ -128,12 +130,12 @@
 | CAF-125 | AIF | 173 | Content error | NOT CHECKED | NOT_BUILT | When the direct clearing flag is true at least the first CCP rank is reported. |
 | CAF-126 | AIF | 175 | Content error | NOT CHECKED | NOT_BUILT | The CCP LEI (field 175) has two check digits that are right under ISO 7064. |
 | CAF-127 | AIF | 175 | Content error | NOT CHECKED | NOT_BUILT | The CCP ranks follow the reported values (rank 1 at least rank 2 and so on). |
-| CAF-128 | AIF | 178, 179, 180, 181, 182, 183, 184 | Content error | IMPLEMENTED |  | The portfolio liquidity percentages (fields 178 to 184) add up to 100. Assumption: exact at the reported precision because no tolerance is published. A missing field counts as 0 and a group with none of its fields reported is not checked. |
-| CAF-129 | AIF | 186, 187, 188, 189, 190, 191, 192 | Content error | IMPLEMENTED |  | The investor liquidity percentages (fields 186 to 192) add up to 100. Assumption: exact at the reported precision because no tolerance is published. A missing field counts as 0 and a group with none of its fields reported is not checked. |
+| CAF-128 | AIF | 178, 179, 180, 181, 182, 183, 184 | Content error | IMPLEMENTED |  | The portfolio liquidity percentages (fields 178 to 184) add up to 100. Assumption: exact at the reported precision because the code's published control states no tolerance. A missing field counts as 0 and a group with none of its fields reported is not checked. |
+| CAF-129 | AIF | 186, 187, 188, 189, 190, 191, 192 | Content error | IMPLEMENTED |  | The investor liquidity percentages (fields 186 to 192) add up to 100. Assumption: exact at the reported precision because the code's published control states no tolerance. A missing field counts as 0 and a group with none of its fields reported is not checked. |
 | CAF-130 | AIF | 194 | Content error | NOT CHECKED | NOT_BUILT | An investor redemption frequency is given only when investors have withdrawal or redemption rights. |
 | CAF-131 | AIF | 195 | Content error | NOT CHECKED | NOT_BUILT | An investor redemption notice period is given only when investors have withdrawal or redemption rights. |
 | CAF-132 | AIF | 196 | Content error | NOT CHECKED | NOT_BUILT | An investor redemption lock-up period is given only when investors have withdrawal or redemption rights. |
-| CAF-133 | AIF | 211, 212, 213, 214, 215, 216, 217 | Warning | IMPLEMENTED |  | The financing liquidity percentages (fields 211 to 217) add up to 100. Assumption: exact at the reported precision because no tolerance is published. A missing field counts as 0 and a group with none of its fields reported is not checked. |
+| CAF-133 | AIF | 211, 212, 213, 214, 215, 216, 217 | Warning | IMPLEMENTED |  | The financing liquidity percentages (fields 211 to 217) add up to 100. Assumption: exact at the reported precision because this code's published control asks for 100 with no band (CAF-204 on the same fields accepts 99 to 101). A missing field counts as 0 and a group with none of its fields reported is not checked. |
 | CAF-134 | AIF | 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230 | Content error | NOT CHECKED | REFERENCE_DATA | Each monthly gross return (fields 219 to 230) is reported once per calendar year and only for months the period type covers. Needs the other filings of the AIF. |
 | CAF-135 | AIF | 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242 | Content error | NOT CHECKED | REFERENCE_DATA | Each monthly net return (fields 231 to 242) is reported once per calendar year and only for months the period type covers. Needs the other filings of the AIF. |
 | CAF-136 | AIF | 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254 | Content error | NOT CHECKED | REFERENCE_DATA | Each monthly NAV change (fields 243 to 254) is reported once per calendar year and only for months the period type covers. Needs the other filings of the AIF. |

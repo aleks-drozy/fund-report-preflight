@@ -21,7 +21,7 @@
    <AIFPrincipalInfo>
     <AIFIdentification>
      <!-- FICTIONAL LEI -->
-     <AIFIdentifierLEI>test00fictional00131</AIFIdentifierLEI>
+     <AIFIdentifierLEI>TEST00FICTIONAL00113</AIFIdentifierLEI>
      <!-- FICTIONAL ISIN -->
      <AIFIdentifierISIN>XXFICTION018</AIFIdentifierISIN>
     </AIFIdentification>

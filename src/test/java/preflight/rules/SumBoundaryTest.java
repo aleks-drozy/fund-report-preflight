@@ -17,9 +17,9 @@ import preflight.model.Filing;
  * Acceptance criterion 6 and the arithmetic row of spec section 11. Each case sets the fields of one SUM code on the
  * AIF base filing in memory, in the field order of catalogue/codes.csv (not the rule's own table): the values given,
  * "-" for a field left out, 0 for every field after the last value. Expected: the (code, fields) pairs all rules then
- * report, and the total every finding states, which pins exact BigDecimal sums and their scale. Three decimals and
- * negative values are made in memory only: the XSD rate types allow two decimals, and a sign only in fields 60 and 78
- * to 85 (oracle/NOTES.md, reading R11).
+ * report, and the total every finding states, which pins exact BigDecimal sums and their scale. Some of these values
+ * could not be written in a file: most rate types allow two decimals (178-184, 186-192 and 211-217 allow four),
+ * and a sign only in fields 60 and 78 to 85 (oracle/NOTES.md, reading R11).
  */
 class SumBoundaryTest {
 
@@ -27,6 +27,7 @@ class SumBoundaryTest {
     @CsvSource(delimiter = '|', textBlock = """
             CAF-133 | 40 30 10 10 5 4.5       | CAF-133 211-217                  | 99.5
             CAF-133 | 40 30 10 10 5 3         | CAF-133 211-217, CAF-204 211-217 | 98
+            CAF-133 | 40.1255 30 10 10 5 5    | CAF-133 211-217                  | 100.1255
             CAF-057 | 0 33.33 0 33.33 0 33.34 |                                  |
             CAF-057 | 0 33.33 0 33.33 0 33.33 | CAF-057 78-85                    | 99.99
             CAF-057 | 33.333 33.333 33.333    | CAF-057 78-85                    | 99.999
@@ -34,6 +35,7 @@ class SumBoundaryTest {
             CAF-084 | 0 0                     |                                  |
             CAF-084 | 100 0                   |                                  |
             CAF-084 | 50 49.99                | CAF-084 119-120                  | 99.99
+            CAF-084 | 0.01 0                  | CAF-084 119-120                  | 0.01
             CAF-109 | - -                     |                                  |
             CAF-109 | 99.99 -                 | CAF-109 148-149                  | 99.99
             """)

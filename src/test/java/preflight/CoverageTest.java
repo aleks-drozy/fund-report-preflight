@@ -25,12 +25,18 @@ import preflight.rules.RuleTesting;
 /**
  * Criterion 9 and catalogue/codes.csv. No status is taken on trust: a (code, field) pair is covered when a fail fixture
  * names it in fixtures/codes/expected.csv (a group code with its range first-last) and every fixture in the code's
- * folder triggers exactly its rows; for a group code, also when the membership change of spec section 5.3 on that
- * field alone makes the code fire with the range. tools/CatalogueCheck.java compares the facts with the published list.
+ * folder triggers exactly its rows, its required pass fixture included; for a group code, also when the membership
+ * change of spec section 5.3 on that field alone makes the code fire with the range. tools/CatalogueCheck.java compares
+ * the facts with the published list.
  */
 class CoverageTest {
 
     private static final Path FIXTURES = Path.of("fixtures", "codes");
+    /** The pass fixtures of boundary cases B1 to B11 (docs/FIXTURES_AND_COVERAGE.md section 7, oracle/NOTES.md). */
+    private static final List<String> REQUIRED_PASS = List.of("CAF-057/pass-01.xml", "CAF-084/pass-01.xml",
+            "CAF-204/pass-01.xml", "CAF-204/pass-02.xml", "CAF-003/pass-01.xml", "CAF-003/pass-02.xml",
+            "CAF-004/pass-01.xml", "CAM-002/pass-01.xml", "CAF-055/pass-01.xml", "CAF-124/pass-01.xml",
+            "CAF-028/pass-01.xml");
 
     @Test
     void all183PublishedCodesAreListedWithTheKindTheirPrefixNames() {
@@ -101,12 +107,13 @@ class CoverageTest {
             List<String> open = rows.stream().map(CodeRow::fieldId).filter(id -> !covered.contains(code + " " + id))
                     .toList();
             String at = code + " " + first.status() + ": ";
+            // a PARTIAL reason names every open field as a whole number, so field 21 is not found inside 211
+            boolean reasonNamesEveryOpenField = List.of(first.reason().split("[^0-9]+")).containsAll(open);
+            boolean partlyOpen = !open.isEmpty() && open.size() < rows.size();
             if (rows.stream().anyMatch(row -> row.status() != first.status() || !row.reason().equals(first.reason()))) {
                 problems.add(code + ": its rows differ in status or reason");
             } else if (first.status() == Status.IMPLEMENTED && !open.isEmpty()
-                    || first.status() == Status.PARTIAL && (open.isEmpty() || open.size() == rows.size()
-                            || !List.of(first.reason().split("[^0-9]+")).containsAll(open))) {
-                // a PARTIAL reason names every open field as a whole number, so field 21 is not found inside 211
+                    || first.status() == Status.PARTIAL && !(partlyOpen && reasonNamesEveryOpenField)) {
                 problems.add(at + "not covered " + open);
             } else if (first.status() == Status.SCHEMA) {
                 problems.add(at + "the SCHEMA evidence was cut (D11)");
@@ -123,6 +130,11 @@ class CoverageTest {
         }
         Set<String> shown = new TreeSet<>(); // the rows of fail fixtures that trigger exactly their rows
         Set<String> broken = new TreeSet<>(); // folders with a fixture, pass or fail, that does not
+        for (String required : REQUIRED_PASS) {
+            if (!expected.containsKey(required)) {
+                broken.add(required.substring(0, required.indexOf('/'))); // a required pass fixture has no row
+            }
+        }
         for (String fixture : expected.keySet()) {
             expected.get(fixture).remove("none "); // a fixture whose one row is "none" must trigger nothing
             if (!RuleTesting.triggered(RuleTesting.read(FIXTURES.resolve(fixture))).equals(expected.get(fixture))) {

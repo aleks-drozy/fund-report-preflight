@@ -47,6 +47,13 @@ Step 1 pass condition, run on 2026-11-23 from the repo root in PowerShell:
   `Largest class: 109 lines in src/main/java/preflight/report/LineCounter.java (limit 200)`.
 - `.\demo.cmd nonsense`: prints the usage line, exit 2 (so arguments reach `Main`).
 
+### B2. The author field of the commits (2026-11-24)
+
+Every commit in this repo was made by an AI agent under this machine's git identity, so each commit's author field
+shows Alex's name and email. That field does not mean Alex wrote the change: the `Co-Authored-By` line at the end of
+each message names the agent. History was not rewritten and the git configuration was not changed. Before any push,
+Alex decides whether to keep the field as it is (review finding R27).
+
 ## Step 2: contract documents for the oracle step (manager, 2026-11-23)
 
 The plan's step 2 list for this repo: the two base filings green against the XSD, `catalogue/codes.csv` for the
@@ -408,7 +415,8 @@ Choices:
   `AsciiOutputTest.COMMANDS` gains `validate fixtures/base/aif-base.xml` and `validate` with no file.
 - Open point for review, not changed here: `SchemaSet` (step 2) does not set a locale for the validator's
   messages, which are the JDK's own, so on a machine with another default locale they may not be English (not
-  checked).
+  checked). Closed on 2026-11-24 by the review fixes (R1 and R17 under "Review findings 2026-11-23"): the parser,
+  the schema factory and the validator now all take their messages in `Locale.ROOT`.
 - Not here: `XmlSecurityTest` and `fixtures/security/` (test engineer).
 
 Build: `.\mvnw.cmd -B verify` exit 0, BUILD SUCCESS, 43 tests run, 0 failures, 0 errors, 0 skipped (`FilingsTest`
@@ -780,7 +788,7 @@ before commit, in steps of 273, 250 and 240 lines, to 230:
 - `VerdictTest` no longer runs `check` on every XML file under `fixtures/codes`; it scans the report on the demo's
   files. That covers the LEI, ISIN and SUM texts and the ESMA sample findings, but not the PERIOD texts.
 - `MainTest` has no case for exit 1 on a schema failure or exit 0 on a file with a Warning only; `VerdictTest`
-  covers the verdicts behind them. Checked by hand in PowerShell instead:
+  covers the verdicts behind them. Checked by the module 7 worker with one-off commands in PowerShell instead:
   `java src\main\java\preflight\Main.java check fixtures\codes\CAF-204\pass-01.xml` exits 0 with
   "NO CONTENT ERRORS IN THE CHECKS RUN, 1 WARNING", and `check` on a copy of the AIF base with period type Q5 in
   `C:\scratch\fund-m7` exits 1 with "FAILS THE ESMA SCHEMA (2 errors)" and both errors at line 9, column 48.
@@ -949,6 +957,9 @@ Choices:
   reading R11 says), CAF-084 at 0 and 0, at 100 and 0 (none) and at 50 and 49.99 (fires), CAF-109 with both fields
   left out (not checked) and with 148 at 99.99 and 149 left out (fires, 99.99). Three decimals, and negative values in
   fields other than 60 and 78 to 85, are schema errors in a file, so those cases are made in memory only.
+  Corrected on 2026-11-24 (R44 under "Review findings 2026-11-23"): that is true of the two-decimal rate types only.
+  Fields 178 to 184, 186 to 192 and 211 to 217 are typed `UnsignedDecimal15p4Type` (up to four decimals) in the XSD,
+  so a value such as 40.1255 there is schema-valid in a file.
 - `SumFieldMembershipTest` (spec 5.3 and 11). The groups are the SUM codes of `catalogue/codes.csv` with more than one
   field ID, range first-last in published order. For each group field the shared helper
   `RuleTesting.afterMembershipChange` (D14) changes that field alone at its own path and the code must fire with the
@@ -1020,3 +1031,247 @@ tests became one parameterised test, `SumBoundaryTest` went from 24 cases to 11 
 fixture already runs, such as totals of 99 and 101, or that repeat a kind kept, such as 98.99 beside 98), the
 two seeded tests became one loop, and the membership test became one pass over `catalogue/fields.csv` per group. The
 reviews and the fixer have 198 lines left under the cap.
+
+## Review findings 2026-11-23
+
+Plan step 8, by the fixer agent on 2026-11-24, from the findings of the code, security, honesty and adversarial
+reviews of commit a1ee159. They are numbered R1 to R44 in the order the reviews gave them. Each entry says what was
+done: fixed, with the test that shows it where a test can, or declined with the reason.
+
+Starting point. An earlier run of this step had left uncommitted edits in the working tree (made on 2026-11-23 from
+about 14:45 UTC; nothing committed). They were read in full before anything was changed. They followed these
+findings, but several lines had lost their backslashes (for example a `replace` of the backslash character and the
+character class in `SecureXml.printable`), `SchemaSet.compile` had a broken catch block and `MainTest` had a string
+with a raw line break, so the tree did not compile. Those lines were repaired, and each edit was checked against its
+finding and completed here. The entries below describe the finished state.
+
+Code review:
+
+- R1 (major, Xerces messages in the default locale). Fixed. `SecureXml.LOCALE`, the Xerces property
+  `http://apache.org/xml/properties/locale`, is set to `Locale.ROOT` on the DOM factory in `SecureXml.parse`, the SAX
+  reader in `SecureXml.saxReader`, the schema factory in `SchemaSet.compile` and the validator in
+  `SchemaSet.validate`. Test: `XmlSecurityTest.theMessagesDoNotDependOnTheDefaultLocale` sets the default locale to
+  `Locale.GERMANY` in try/finally and expects `cvc-pattern-valid: Value 'ie'` and `cvc-enumeration-valid: Value 'Q5'`
+  on one broken copy (this covers R17 too). `AsciiOutputTest` was not given a broken copy, because its commands take
+  repo files and `fixtures/security` must keep its three files; the ASCII check of a schema-invalid file is in
+  `MainTest.textFromTheInputIsPrintedAsOneLineOfAsciiAndXml11IsRefused` (member state `I&#10;E`). One-off check:
+  `java "-Duser.language=de" "-Duser.country=DE" -cp target\classes preflight.Main validate` on a copy with period
+  type Q5 printed the English `cvc-enumeration-valid: Value 'Q5' ...` message.
+- R2 (major, the not-affiliated line missing from two outputs). Fixed. `TextReport.HEADER` is public; `validate`
+  prints it first and `CoverageReport.format` puts it under `# Coverage`. `COVERAGE.md` was rewritten with
+  `java src/main/java/preflight/Main.java coverage --write COVERAGE.md`, and `CoverageTest` keeps the file and the
+  output equal. Both `validate` tests in `MainTest` expect the header line. The golden demo report holds no coverage
+  table, so this change did not touch it.
+- R3 (minor, `Rule.id()` and `Rule.codes()` unused). Fixed with
+  `PairedFixtureTest.eachRuleReportsExactlyTheCodesTheCatalogueGivesIt`: every row of every code a rule reports has
+  that rule's id in `rule_id`, and the codes of all rules are exactly the IMPLEMENTED and PARTIAL codes, so the
+  figure in the verdict note counts what the rules report. `FieldMap.elementName` stays: it is in the spec's
+  interface.
+- R4 (minor, `SumSpec` low and high). Fixed. `SumSpec.targets()` parses the targets once and both `accepts` and
+  `accepted` loop over it, so no path reads a joined target as one number; `accepted()` writes one band per target.
+  The record's javadoc says low and high are distances from the target, not bounds, gives the CAF-204 example and
+  points to D12. The ten table rows behave as before (`SumBoundaryTest`, `PairedFixtureTest`).
+- R5 (minor, a made-up `FieldValue` for a group). Fixed. `Finding.of` has a variant that takes the field ID and the
+  element path; the `FieldValue` variant calls it, and `SumRule` calls it with the group range and the block.
+- R6 (minor, the pipeline in a record, paths written twice, exit code from wording). Fixed in part.
+  `FileResult.fails()` (schema errors, or any finding whose published severity is Content error) decides the exit
+  code of `check`. The repo root and the three paths are public constants of `FileResult` (`ROOT`, `SCHEMA_DIR`,
+  `CODES`, `FIELDS`) that `Main`, `Counts` and `SampleOutput` use. Declined: moving `checkAll` into a class of its
+  own, which the finding made optional; the cap leaves no room (see Size below).
+- R7 (minor, loose arguments). Fixed. `counts` and `demo` take no further argument (otherwise bad usage, exit 2), a
+  `counts` failure exits 2, and the two mixed conditions have parentheses. A folder is refused with
+  `refused: not a file`, a name the system cannot make a path of with `refused: not a valid path` (exit 2, no stack
+  trace), and a file to write in a missing folder gets `no such file or folder: <path>`. Tests in `MainTest`: `demo x`
+  and `counts x` in the usage test; `check samples`, `check` on a name holding a NUL character, and `coverage --write`
+  into a missing folder.
+- R8 (minor, `refused: refused:`). Fixed: `refuseEntity` throws `external entity <id>` and the catch adds `refused: `
+  once. A file cannot reach this branch (its DOCTYPE is refused first), so there is no test.
+- R9 (minor, names). Fixed: `Verdict.note`, `SampleOutput.FINDINGS_FILE` (used in `DEMO_FILES` and `findings()`), and
+  `MainTest.theDemoPrintsTheGoldenReportWritesItAndIsWhatRunsWithNoArguments`.
+- R10 (minor, packed lines). Fixed: `CoverageReport.format` builds each row from named locals, the reference-data
+  figure has its own helper `countReferenceData`, and `CoverageTest.problems` uses the named booleans
+  `reasonNamesEveryOpenField` and `partlyOpen` (the same logic: the made-up catalogue still gives the same messages).
+- R11 (minor, the sweep count not asserted). Fixed: `LeiTest` asserts that `4 * 20 * 35` substitutions were tried.
+- R12 (minor, CAF-084 tested near 100 only). Fixed: `SumBoundaryTest` adds `CAF-084 | 0.01 0`, which fires with the
+  total 0.01.
+- R13 (minor, a wrong comment). Fixed in `IsinTest.fourHandWorkedCases`: the eleventh character changed from 1 to 2.
+- R14 (minor, checks that pass on nothing). Fixed: `BaseFilingTest` no longer skips a missing folder and needs at
+  least as many files as there are distinct fixtures in `expected.csv`, plus the three demo files;
+  `FixtureLimitsTest` no longer skips the three-file check when `fixtures/security` is empty.
+- R15 (minor, the phrase scan and `inScope`). Fixed: `VerdictTest` also scans `TextReport.format` over every XML file
+  under `fixtures/codes`, which adds the PERIOD texts that D13 left out for size, and
+  `PairedFixtureTest.eachRowIsRunKeptOrRefusedByItsCodesStatus` runs `inScope` on a made-up catalogue in a temporary
+  folder, so an edit to a real code's status cannot break it.
+
+Security review:
+
+- R16 (major, text from the input printed as it is). Fixed. `SecureXml.printable` turns every character outside
+  space to tilde into `?`. It is applied to the root name, the member state and the record names in `Filings.read`,
+  to each schema error message in the `SchemaSet` collector, to the refusal messages of `SecureXml.refusal`,
+  `SecureXml.parse` and `SchemaSet.validate`, to the file names `check` and `validate` show, and to the error lines
+  `Main` prints. A file whose XML declaration is not version 1.0 is refused with `refused: XML version 1.1 is not
+  read; ESMA's files are XML 1.0`, because 1.1 is what lets control characters in as references. Test:
+  `MainTest.textFromTheInputIsPrintedAsOneLineOfAsciiAndXml11IsRefused`, on copies in a temporary folder (so
+  `fixtures/security` keeps three files): a fund name holding `&#10;`, `&#13;` and `&#xC9;` with a start date of
+  2025-10-02, and a member state of `I&#10;E`. Every character printed is printable ASCII or a line feed, the finding
+  header is one line (`record 1 FICTIONAL ?FAKE LINE?? | CAF-003 | ...`) and the table row shows `I?E`. A 1.1 copy
+  with `&#x1B;[31m` in the name is refused.
+- R17 (major, the default locale). Fixed with R1, same test. `SecureXml.refusal` now treats only a message that
+  starts `DOCTYPE is disallowed` as a DOCTYPE (R40). The open point in D8 is closed with a note.
+- R18 (minor, a five-digit year stops the run). Fixed with R34.
+- R19 (minor, each file read twice). Fixed. `Filings.read` reads the bytes once with `SecureXml.read`; the DOM is
+  parsed from them and the validator reads the same bytes through an `InputSource` whose system id is the file's URI,
+  so line and column numbers are unchanged. No test: a file that changes between two reads cannot be staged without a
+  race, and every test that reads a file now goes through this path.
+- R20 (minor, no bound on what one input may use). Declined. Keeping only the first n errors while counting the rest
+  changes what `FilingResult` carries and what the verdict counts, and a size limit for a refusal would need a figure
+  that no saved source gives. Neither fits in the lines left under the cap. Left open: a very large invalid file can
+  still use a lot of memory and print one line per schema error.
+- R21 (minor, hint and resolver cases). Fixed in part. `XmlSecurityTest.anIncludeOrImportOutsideTheSchemaFolderIsRefused`
+  compiles an XSD in a temporary folder that includes a `file:` URI outside the folder, includes `../x.xsd`, or
+  imports from an `http` URL under `.invalid`; each throws `IllegalArgumentException` naming the system id.
+  `theSchemaHintInsideAnInputFileIsNotFollowed` now has three cases: the local hint and a remote hint change nothing,
+  and a root in the namespace `urn:x` with a remote `xsi:schemaLocation` gets only `cvc-` errors. Not added: a UNC
+  `file://host/share` case. The review's probe found it refused on Windows, but on Linux `Path.of` throws its own
+  `IllegalArgumentException` with another message, so the assertion would depend on the operating system.
+- R22 (minor, tokens the scan missed). Fixed. `DeterminismRulesTest.BANNED` adds `LocalTime.now`, `ZonedDateTime.now`,
+  `OffsetDateTime.now`, `Year.now`, `YearMonth.now`, `Clock.`, `new Date(`, `Calendar.getInstance`, `printf(`,
+  `out.format(`, `ofPattern(` and `new Scanner(`, and one more scan line shows three of them reported. A text scan
+  cannot tell a `PrintStream` call from another method named `format`, so that form is matched as `out.format(`, the
+  name `Main` uses. The XML messages rely on the R1 test.
+
+Honesty review:
+
+- R23 (major, "no tolerance is published" is wrong for CAF-133). Fixed. The basis in `SumRule`'s finding text reads
+  `this tool's assumption: this code's published control states no tolerance`. The CAF-133 summary in
+  `catalogue/codes.csv` says its control asks for 100 with no band and that CAF-204 on the same fields accepts 99 to
+  101; the other exact SUM summaries say the code's published control states no tolerance. The README Limits line is
+  reworded to match. `COVERAGE.md`, the README findings block and `src/test/resources/demo-report.txt` were made
+  again by the commands; a `diff` of the golden report against a fresh demo run showed only the SUM basis texts and
+  the R43 change. Reading R1 in `oracle/NOTES.md` keeps the old summary wording: it is oracle output, so it is left
+  unedited.
+- R24 (major, the coverage bullets overstate the fixtures). Fixed: the README's "Checked in full" and "Checked in
+  part" bullets follow spec section 5.3 (a fail fixture for a one-field code; for a sum group one fail fixture plus the
+  in-memory change to each field; the required pass fixture must pass).
+- R25 (minor, How the tests were checked). Fixed: hand-worked cases are named for `IsinTest` only, and the section
+  adds `SumFieldMembershipTest`, `SumBoundaryTest`, the `LeiTest` sweep, the `IsinTest` swap list and the
+  `SeededCheckDigitTest` line, each figure copied from this step's own `.\mvnw.cmd -B verify` output.
+- R26 (minor, "each demo file" over a table with ESMA's samples). Fixed: "The verdict for each file the demo checks
+  (three synthetic files and ESMA's two public samples), ...", 20 words.
+- R27 (minor, the author field of the commits). Logged as B2 in the build log; history and the git configuration are
+  unchanged. For the morning report, in the step report: Alex decides before any push.
+- R28 (minor, D13 worded an agent's check as a person's). Fixed in D13: "Checked by the module 7 worker with one-off commands in
+  PowerShell instead".
+- R29 (minor, `docs/FIXTURES_AND_COVERAGE.md`). Fixed: a dated note under the heading (the RANK cut at D11, 21 of the
+  26 codes built), and the size limit worded as the measured size of `fixtures/base/aif-base.xml`, kept indented
+  (D2), plus 2,048 bytes.
+- R30 (minor, the five banned verdict phrases stored in the repo). Recorded: `VerdictTest` is the one exception to
+  ground rule 30, and the spec forces it, because criterion 11 needs a test of exactly those phrases. Its regular
+  expression and its planted test string are the only places they are written. The acceptance checker must not copy
+  that pattern into `evidence/acceptance.txt` (repeated in the step report).
+- R31 (minor, the pom's `<name>` is the skeleton's). Declined here: the skeleton edit list allows only the
+  artifactId to change in the pom (B1), so the change needs the orchestrator's or the chair's decision, asked for in
+  the step report. Until then the `Building ...` line of a Maven log stays out of every evidence file.
+- R32 (minor, no disagreement log section). Fixed: `## Disagreement log` at the end of this file.
+- R33 (minor, a figure in the vault plan's morning report). Outside the repo, and the vault is read-only for this
+  step, so it goes to the orchestrator in the step report. The demo prints `FAILS 3 PUBLISHED CHECKS` for ESMA's AIF
+  sample: CAF-109 and CAF-111 in records 2 and 3, and CAF-129 in record 2.
+
+Adversarial review:
+
+- R34 (major, a five-digit year passes the XSD and stops `check`). Fixed. `PeriodRule` reads an xs:date whose year
+  has five or more digits by putting the plus sign in front that `LocalDate.parse` needs, so `20250-10-01` gives the
+  finding `The start date +20250-10-01 is not in the reporting year 2025.` A year that `LocalDate` cannot hold, or a
+  number that `Integer.parseInt` cannot, is caught in `FileResult.checkAll` and refused with the file's name
+  (`refused: a value the checks cannot read: ...`, exit 2, no stack trace). Test:
+  `MainTest.aYearOfMoreThanFourDigitsIsAFindingOrARefusal` (the typo: exit 1 and that finding; a reporting year of
+  1000000000 beside a clean file: the one refusal line). Declined: catching every `RuntimeException` per file, which
+  would also turn a programming error into a refusal. As before (D13), a refused file stops the run before anything
+  is printed, so the other files are not reported rather than misreported.
+- R35 (major, the scripts changed to the repo folder). Fixed. `demo.cmd` and `demo.sh` no longer change folder: they
+  start `JavaCheck.java` and `Main.java` by their full paths and pass `-Dpreflight.root=<repo>`. `FileResult.ROOT`
+  reads that property (the current folder when it is not set), and the schemas, the catalogues, the demo files,
+  `counts` and `report/` are found from it, while a file given to `check` or `validate` is found from the current
+  folder. Test: `MainTest.aFileGivenToCheckIsFoundFromTheCurrentFolder` starts a child JVM in a temporary folder that
+  holds `fixtures/base/aif-base.xml` with wrong LEI check digits and expects CAF-013 and exit 1. Run once through the
+  script as well: from `C:\scratch\fund-fix8\other`, `demo.cmd check fixtures\base\aif-base.xml` printed CAF-013 on
+  field 24 and exited 1. The README's "How to run" says how files are found.
+- R36 (major, a status can lose the fixture behind it). Fixed. `CoverageTest.REQUIRED_PASS` lists the pass fixtures
+  of B1 to B11 (`docs/FIXTURES_AND_COVERAGE.md` section 7, `oracle/NOTES.md` section 7); one without a row in
+  `expected.csv` leaves its folder's code uncovered, and a listed file that is missing fails the read.
+  `PairedFixtureTest.everyFixtureFileHasARow` fails on any file in `fixtures/codes` with no row, other than
+  `expected.csv` and the hand-written CAF-011 pair, and `everyFixtureTriggersExactlyItsRowsThatAreRun` fails a fail
+  fixture with no row for its own folder's code. D14's "no status is taken on trust" holds again with these.
+- R37 (minor, file suffixes matched in one case only). Fixed: `RepoFiles.under` and `BaseFilingTest.xmlFiles` compare
+  suffixes in any case (`Locale.ROOT`), and R36's row check fails on a `fail-03.XML` with no row.
+- R38 (minor, two fixes that no end date can meet). Fixed. When the start date is after the last day of the named
+  period, `PeriodRule` gives one end-date finding (CAF-004 or CAM-003) whose fix points at the start, for example
+  `Use a start date no later than 2025-03-31, such as 2025-01-01, or correct the period type.`, and leaves out the
+  end-date fixes. The code stays the end date's, because such a start (1 October for Q1) passes its own control,
+  which allows any quarter's first day. Test: `PeriodRuleTest.aStartAfterTheLastDayOfThePeriodIsOneFindingWhoseFixIsTheStart`.
+- R39 (minor, one bad value counted as two schema errors). Fixed: `Verdict.counted` leaves out the validator's general
+  message that follows the one on a bad value at the same place (`cvc-type.3.1.3` for an element, `cvc-attribute.3`
+  for an attribute); every message is still listed, and `validate` prints the same count. Tests: `VerdictTest` (an
+  error and its follow-on give `(1 error)`) and `MainTest.validateListsEachSchemaErrorWithLineAndColumnAndExitsOne`
+  (period type Q5: `1 schema error`, both messages listed).
+- R40 (minor, an element named DOCTYPE taken for a DOCTYPE). Fixed: `refusal()` matches only a message that starts
+  `DOCTYPE is disallowed`, which is English under every default locale since R1. Test: the end of
+  `XmlSecurityTest.theMessagesDoNotDependOnTheDefaultLocale` (`<DOCTYPE>INIT</FilingType>` gives `refused: not
+  well-formed XML at line 5, ...`).
+- R41 (minor, bad file arguments). Fixed with R7: `refused: not a valid path` and `refused: not a file`, exit 2.
+- R42 (minor, the verdict note after a schema failure and on manager files). Declined: spec section 5.4 fixes the
+  note's wording after every verdict, so a change is a spec decision for the orchestrator (asked in the step report).
+- R43 (minor, an own-choice finding in the demo headline). Fixed. The fund LEI (field 24) in
+  `samples/demo/demo-fund-with-findings.xml` is now `TEST00FICTIONAL00113`, its two check digits swapped, so CAF-013
+  fires on the check digits the published control names; the verdict is still `FAILS 4 PUBLISHED CHECKS`. One of the
+  four, CAF-057 (33.33 x 3), still rests on the exact-sum assumption, because the spec requires that case. The golden
+  report and the README findings block came from the commands. The lower-case finding text is no longer pinned by the
+  golden report (D11 relied on it after `LeiRuleTest` was cut); that case's code and field stay pinned by the oracle
+  fixture `CAF-013/fail-02.xml` (B17) in `PairedFixtureTest`.
+- R44 (minor, a wrong statement in D15, and the reason of CAF-005). D15 corrected in place with a dated note: fields
+  178 to 184, 186 to 192 and 211 to 217 allow four decimals in a file. `SumBoundaryTest` adds `40.1255 30 10 10 5 5`
+  on fields 211 to 217 (CAF-133 only, total 100.1255), and its class comment says which fields allow four decimals.
+  The case is made in memory like the others, not read from a file, to stay under the cap. CAF-005 keeps the reason
+  REFERENCE_DATA: its control is about reporting periods across a fund's filings, which the regulator holds; one file
+  with several records of the same fund can show only some overlaps, and no rule for that is built. The judgement is
+  logged here, and the figure the coverage line prints (34) is unchanged.
+
+Check runs (a scratch copy of the tree in `C:\scratch\fund-fix8\teeth`, not committed, deleted afterwards), with
+`.\mvnw.cmd -B test` on the named classes:
+
+1. Four planted changes at once: no `Locale.ROOT` on the parser, the schema factory or the validator; `refusal()` back
+   to `contains("DOCTYPE")`; `printable` returning its input; `CAF-084/pass-01.xml` and its row removed. Run on
+   `XmlSecurityTest`, `MainTest`, `CoverageTest` and `PairedFixtureTest`: 3 failures, one in each of the first three
+   (the German `cvc-pattern-valid: Wert 'ie' ...` message; the text test; `CAF-084 IMPLEMENTED: not covered [119,
+   120]`).
+2. Only the `contains("DOCTYPE")` change: `XmlSecurityTest` failed once, at the element named DOCTYPE.
+
+Size. `.\demo.cmd counts` printed 3052 Java lines before this step (cap 3250). With every fix above, the tree held
+3303 lines (the 3237 below plus `FilingsTest`'s 66, counted per file by a scratch program that applies the
+`LineCounter` rule), 53 over the hard cap. So the cut order was applied as D11 left it: after the spec's four items,
+`FilingsTest` comes first, and it is cut whole. What it checked is still checked elsewhere: the kind, member state
+and record names of a filing, cancellation records left out, by the golden demo report (ESMA's samples),
+`PairedFixtureTest` and `PeriodRuleTest`; a schema-invalid copy with line and column by `BaseFilingTest` and
+`MainTest`; a DOCTYPE by `XmlSecurityTest` and `MainTest`; and the refusal of another root element by one new
+assertion in `MainTest` (`check pom.xml`). After the cut `.\demo.cmd counts` printed
+`Java lines (non-blank, non-comment, src/main, src/test and tools): 3237 in 65 files (cap 3250)`, 13 lines under the
+cap. Per file, before and after: `Main` 107 to 120, `Filings` 33 to 34, `CoverageReport` 34 to 40, `FileResult` 41 to
+55, `Verdict` 37 to 43, `Finding` 14 to 18, `PeriodRule` 86 to 97, `SumRule` 106 to 111, `SchemaSet` 134 to 140,
+`SecureXml` 82 to 107, `CoverageTest` 126 to 136, `DeterminismRulesTest` 53 to 56, `MainTest` 95 to 144,
+`RepoFiles` 37 to 38, `LeiTest` 59 to 60, `FilingsTest` 66 to 0, `VerdictTest` 44 to 53, `PairedFixtureTest` 112 to
+149, `PeriodRuleTest` 88 to 95, `SumBoundaryTest` 48 to 50, `BaseFilingTest` 75 to 78, `XmlSecurityTest` 42 to 80.
+The README's `counts` block was refreshed from the command. If a later step needs lines, D11's list continues with the
+bad-input tests of `FixturePathCaseTest`, `DeterminismRulesTest`, `FixtureLimitsTest` and `SyntheticLabelTest`, then
+`MainTest` cases beyond usage and exit codes.
+
+Build: `.\mvnw.cmd -B verify` exit 0, BUILD SUCCESS, 99 tests run, 0 failures, 0 errors, 1 skipped
+(`InceptionDateTest`).
+
+Left for the orchestrator: R20 (no bound on resource use), R31 (the pom's name, needs a decision), R33 (the vault
+plan's figure), R42 (the note's wording, a spec decision), and the notes of R27 (morning report) and R30 (acceptance
+checker).
+
+## Disagreement log
+
+No entries. `PairedFixtureTest` and `CoverageTest` ran every row of a built code with no mismatch (D10, D12, D14,
+D15). The six RANK rows are kept for a later build (D11, D15).

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 /** File helpers shared by the hygiene tests. Tests run from the repo root, so relative paths start there. */
@@ -37,9 +38,10 @@ final class RepoFiles {
         return -1;
     }
 
+    /** Compared in any case, so a fixture named fail-03.XML is not missed. */
     private static boolean endsWithAny(Path file, String[] suffixes) {
         for (String suffix : suffixes) {
-            if (file.getFileName().toString().endsWith(suffix)) {
+            if (file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(suffix.toLowerCase(Locale.ROOT))) {
                 return true;
             }
         }

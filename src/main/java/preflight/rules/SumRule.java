@@ -11,23 +11,23 @@ import preflight.model.FileKind;
 import preflight.model.ReportRecord;
 
 /**
- * Percentages in a group add up to the code's target. Where no tolerance is published the total must be exact at the
- * reported precision (this tool's assumption); CAF-204 publishes 99 to 101. A field that is not reported counts as 0,
- * and a group with none of its fields reported is not checked. CAF-133 and CAF-204 read the same fields, so a total
- * outside 99 to 101 is reported under both.
+ * Percentages in a group add up to the code's target. Where the code's published control states no tolerance, the
+ * total must be exact at the reported precision (this tool's assumption); CAF-204 states 99 to 101. A field that is
+ * not reported counts as 0, and a group with none of its fields reported is not checked. CAF-133 and CAF-204 read
+ * the same fields, so a total outside 99 to 101 is reported under both.
  */
 public final class SumRule implements Rule {
 
     /**
      * One SUM code: the fields whose percentages are added up and the totals it accepts. target holds one total, or
-     * several joined by " or "; low and high are how far below and above a target the total may be, ends included.
+     * several joined by " or ". low and high are distances below and above each target, ends included, not bounds:
+     * CAF-204 is target 100 with low 1 and high 1, so it accepts 99 to 101 (DECISIONS.md D12).
      */
     record SumSpec(String code, List<String> fieldIds, String target, BigDecimal low, BigDecimal high) {
 
         /** True when the total is within low below and high above a target, compared by value, not by scale. */
         boolean accepts(BigDecimal total) {
-            for (String one : target.split(" or ")) {
-                BigDecimal value = new BigDecimal(one);
+            for (BigDecimal value : targets()) {
                 if (total.compareTo(value.subtract(low)) >= 0 && total.compareTo(value.add(high)) <= 0) {
                     return true;
                 }
@@ -45,8 +45,16 @@ public final class SumRule implements Rule {
             if (exact()) {
                 return "exactly " + target;
             }
-            BigDecimal value = new BigDecimal(target);
-            return "between " + value.subtract(low).toPlainString() + " and " + value.add(high).toPlainString();
+            List<String> bands = new ArrayList<>();
+            for (BigDecimal value : targets()) {
+                bands.add("between " + value.subtract(low).toPlainString() + " and " + value.add(high).toPlainString());
+            }
+            return String.join(" or ", bands);
+        }
+
+        /** The targets as numbers, so no caller parses the text itself. */
+        List<BigDecimal> targets() {
+            return List.of(target.split(" or ")).stream().map(BigDecimal::new).toList();
         }
 
         /** The field a finding names: the one field ID, or the group range first-last. */
@@ -106,16 +114,16 @@ public final class SumRule implements Rule {
             if (!anyReported || spec.accepts(total)) {
                 continue;
             }
-            String basis = spec.exact() ? "this tool's assumption: no tolerance is published"
+            String basis = spec.exact() ? "this tool's assumption: this code's published control states no tolerance"
                     : "the published tolerance";
             String fieldWord = spec.fieldIds().size() == 1 ? "field " : "fields ";
             String what = "The percentages in " + fieldWord + spec.fieldRange() + " (" + String.join(", ", values)
                     + ") add up to " + total.toPlainString() + ", not " + spec.accepted() + " (" + basis + ").";
             String fix = "Correct the percentages so that they add up to " + spec.accepted()
                     + ". A field left out counts as 0.";
-            // the group as one value: its range and the block that holds all of its fields
-            FieldValue group = new FieldValue(spec.fieldRange(), commonParent(paths), total.toPlainString());
-            found.add(Finding.of(filing, record, codes, spec.code(), group, what, fix));
+            // the finding names the group: its range and the block that holds all of its fields
+            String block = commonParent(paths);
+            found.add(Finding.of(filing, record, codes, spec.code(), spec.fieldRange(), block, what, fix));
         }
         return found;
     }

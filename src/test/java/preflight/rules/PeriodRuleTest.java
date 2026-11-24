@@ -58,6 +58,15 @@ class PeriodRuleTest {
                 found.get(0).whatIsWrong());
     }
 
+    /** Q1 with a start of 1 October (any quarter's first day is allowed): no end date fits, so the fix is the start. */
+    @Test
+    void aStartAfterTheLastDayOfThePeriodIsOneFindingWhoseFixIsTheStart() throws Exception {
+        List<Finding> found = findings(FileKind.AIF, "Q1", "2025-10-01", "2025-10-02");
+        assertEquals(List.of("CAF-004 7"), RuleTesting.pairs(found));
+        assertEquals("Use a start date no later than 2025-03-31, such as 2025-01-01, or correct the period type.",
+                found.get(0).fix());
+    }
+
     @Test
     void anEndEqualToOrBeforeTheStartIsAFinding() throws Exception {
         assertEquals(List.of("CAF-004 7"), pairs(FileKind.AIF, "Q4", "2025-10-01", "2025-10-01"));

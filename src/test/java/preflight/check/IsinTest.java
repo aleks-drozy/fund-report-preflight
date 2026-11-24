@@ -31,7 +31,8 @@ class IsinTest {
         assertFalse(Isin.checkDigitValid("XXFICTION019"));
         // XX000000001 as digits: 3333000000001. Doubled from the right: 2 + 3 + 6 + 3 + 6 = 20, check digit 0.
         assertTrue(Isin.checkDigitValid("XX0000000010"));
-        // The last two digits swapped: XX000000002 gives 4 + 3 + 6 + 3 + 6 = 22, so the check digit must be 8.
+        // The eleventh character changed from 1 to 2: XX000000002 gives 4 + 3 + 6 + 3 + 6 = 22, so the check digit
+        // must be 8.
         assertFalse(Isin.checkDigitValid("XX0000000020"));
     }
 

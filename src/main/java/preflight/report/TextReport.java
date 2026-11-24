@@ -8,7 +8,7 @@ import preflight.xml.SchemaError;
 /** The text report: the header, the verdict table with its note, then the findings of each file. */
 public final class TextReport {
 
-    static final String HEADER = "FUND REPORT PRE-FLIGHT | AIFMD Annex IV XML, ESMA XSD v1.2 | offline, submits"
+    public static final String HEADER = "FUND REPORT PRE-FLIGHT | AIFMD Annex IV XML, ESMA XSD v1.2 | offline, submits"
             + " nothing | not affiliated with ESMA or the Central Bank of Ireland, not a compliance tool";
     static final String ESMA_NOTE = "ESMA's public sample files are addressed to other member states; they are"
             + " checked here against the Central Bank of Ireland's published codes\n";

@@ -9,9 +9,9 @@ public final class Counts {
     private Counts() {
     }
 
-    /** The block for the repo in the current directory. The demo scripts change to the repo root first. */
+    /** The block for the repo root (FileResult.ROOT): the current folder, or the folder the demo scripts name. */
     public static String block() {
-        return block(Path.of(""));
+        return block(FileResult.ROOT);
     }
 
     /** The block for the repo at the given root. Lines end with a line feed on every operating system. */

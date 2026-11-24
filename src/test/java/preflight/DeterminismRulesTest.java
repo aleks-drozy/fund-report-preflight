@@ -14,11 +14,16 @@ import org.junit.jupiter.api.Test;
 /** The determinism scan from the failover-bench spec section 3, over src/main/java, comments included. */
 class DeterminismRulesTest {
 
-    /** Wall clock, default zone and locale, sleeps, threads, unseeded randomness and hash order. */
+    /**
+     * Wall clock, default zone and locale, sleeps, threads, unseeded randomness and hash order. printf and a
+     * PrintStream's format (written out.format here) and a DateTimeFormatter pattern take the default locale.
+     */
     private static final List<String> BANNED = List.of("System.currentTimeMillis", "System.nanoTime", "Instant.now",
-            "LocalDate.now", "LocalDateTime.now", "ZoneId.systemDefault", "Thread.sleep", "new Thread",
-            "Math.random", "new Random()", "new HashMap", "new HashSet", "java.util.HashMap", "java.util.HashSet",
-            ".formatted(", "Locale.getDefault", "TimeZone.getDefault", ".toUpperCase()", ".toLowerCase()");
+            "LocalDate.now", "LocalDateTime.now", "LocalTime.now", "ZonedDateTime.now", "OffsetDateTime.now",
+            "Year.now", "YearMonth.now", "Clock.", "new Date(", "Calendar.getInstance", "ZoneId.systemDefault",
+            "Thread.sleep", "new Thread", "Math.random", "new Random()", "new HashMap", "new HashSet",
+            "java.util.HashMap", "java.util.HashSet", ".formatted(", "printf(", "out.format(", "ofPattern(",
+            "new Scanner(", "Locale.getDefault", "TimeZone.getDefault", ".toUpperCase()", ".toLowerCase()");
     private static final String FORMAT = "String.format(";
 
     @Test
@@ -37,9 +42,10 @@ class DeterminismRulesTest {
     void theScanReportsEachBannedCallWithItsLine() {
         List<String> lines = List.of("long t = System.currentTimeMillis();", "s = String.format(\"%d\", n);",
                 "s = String.format(Locale.ROOT, \"%d\", n);", "m = new HashMap<>();", "m = new LinkedHashMap<>();",
-                "s = new java.util.HashSet<>();");
+                "s = new java.util.HashSet<>();", "t = ZonedDateTime.now(Clock.systemUTC()); out.printf(\"%d\", n);");
         assertEquals(List.of("A.java:1 System.currentTimeMillis", "A.java:2 String.format without Locale.ROOT",
-                "A.java:4 new HashMap", "A.java:6 java.util.HashSet"), violations("A.java", lines));
+                "A.java:4 new HashMap", "A.java:6 java.util.HashSet", "A.java:7 ZonedDateTime.now", "A.java:7 Clock.",
+                "A.java:7 printf("), violations("A.java", lines));
     }
 
     private static List<String> violations(String file, List<String> lines) {

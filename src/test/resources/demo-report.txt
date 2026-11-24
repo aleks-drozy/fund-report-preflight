@@ -13,8 +13,8 @@ FINDINGS samples/demo/demo-fund-clean.xml
 
 FINDINGS samples/demo/demo-fund-with-findings.xml
   record 1 FICTIONAL DEMO FUND B | CAF-013 | field 24 | CONTENT ERROR | AIFCompleteDescription/AIFPrincipalInfo/AIFIdentification/AIFIdentifierLEI
-    what is wrong: The LEI test00fictional00131 has lower-case letters (reported by this tool's own choice).
-    fix: Write the LEI in capital letters.
+    what is wrong: The check digits of the LEI TEST00FICTIONAL00113 are wrong under ISO 7064 MOD 97-10 (the method is inferred).
+    fix: Copy the LEI again from its source: a character is wrong or two are swapped.
   record 1 FICTIONAL DEMO FUND B | CAF-017 | field 35 | CONTENT ERROR | AIFCompleteDescription/AIFPrincipalInfo/ShareClassIdentification/ShareClassIdentifier/ShareClassIdentifierISIN
     what is wrong: The last digit of the ISIN XXFICTION027 is not its check digit (modulus 10 double-add-double).
     fix: Copy the ISIN again from its source: a character is wrong or two are swapped.
@@ -22,7 +22,7 @@ FINDINGS samples/demo/demo-fund-with-findings.xml
     what is wrong: The check digits of the LEI TEST00FICTIONAL00229 are wrong under ISO 7064 MOD 97-10 (the method is inferred).
     fix: Copy the LEI again from its source: a character is wrong or two are swapped.
   record 1 FICTIONAL DEMO FUND B | CAF-057 | field 78-85 | CONTENT ERROR | AIFCompleteDescription/AIFPrincipalInfo/NAVGeographicalFocus
-    what is wrong: The percentages in fields 78-85 (78=0, 79=33.33, 80=0, 81=33.33, 82=0, 83=33.33, 84=0, 85=0) add up to 99.99, not exactly 100 (this tool's assumption: no tolerance is published).
+    what is wrong: The percentages in fields 78-85 (78=0, 79=33.33, 80=0, 81=33.33, 82=0, 83=33.33, 84=0, 85=0) add up to 99.99, not exactly 100 (this tool's assumption: this code's published control states no tolerance).
     fix: Correct the percentages so that they add up to exactly 100. A field left out counts as 0.
 
 FINDINGS samples/demo/demo-manager-clean.xml
@@ -35,19 +35,19 @@ FINDINGS samples/esma/AIFMSample.xml
 FINDINGS samples/esma/AIFSample.xml
   codes from the Central Bank of Ireland's published list, applied to a filing addressed to FR; another authority's list may differ
   record 2 AIFM 1 - Currency Fund 2 | CAF-109 | field 148-149 | CONTENT ERROR | AIFCompleteDescription/AIFIndividualInfo/RiskProfile/CounterpartyRiskProfile/TradingClearingMechanism/TradedSecurities
-    what is wrong: The percentages in fields 148-149 (148=41, 149=20) add up to 61, not exactly 100 (this tool's assumption: no tolerance is published).
+    what is wrong: The percentages in fields 148-149 (148=41, 149=20) add up to 61, not exactly 100 (this tool's assumption: this code's published control states no tolerance).
     fix: Correct the percentages so that they add up to exactly 100. A field left out counts as 0.
   record 2 AIFM 1 - Currency Fund 2 | CAF-111 | field 150-151 | CONTENT ERROR | AIFCompleteDescription/AIFIndividualInfo/RiskProfile/CounterpartyRiskProfile/TradingClearingMechanism/TradedDerivatives
-    what is wrong: The percentages in fields 150-151 (150=0, 151=5.41) add up to 5.41, not exactly 100 (this tool's assumption: no tolerance is published).
+    what is wrong: The percentages in fields 150-151 (150=0, 151=5.41) add up to 5.41, not exactly 100 (this tool's assumption: this code's published control states no tolerance).
     fix: Correct the percentages so that they add up to exactly 100. A field left out counts as 0.
   record 2 AIFM 1 - Currency Fund 2 | CAF-129 | field 186-192 | CONTENT ERROR | AIFCompleteDescription/AIFIndividualInfo/RiskProfile/LiquidityRiskProfile/InvestorLiquidityProfile
-    what is wrong: The percentages in fields 186-192 (186=20, 187=30, 188=10, 189=0, 190=20, 191=30, 192=0) add up to 110, not exactly 100 (this tool's assumption: no tolerance is published).
+    what is wrong: The percentages in fields 186-192 (186=20, 187=30, 188=10, 189=0, 190=20, 191=30, 192=0) add up to 110, not exactly 100 (this tool's assumption: this code's published control states no tolerance).
     fix: Correct the percentages so that they add up to exactly 100. A field left out counts as 0.
   record 3 AIF - Fund 1 | CAF-109 | field 148-149 | CONTENT ERROR | AIFCompleteDescription/AIFIndividualInfo/RiskProfile/CounterpartyRiskProfile/TradingClearingMechanism/TradedSecurities
-    what is wrong: The percentages in fields 148-149 (148=41, 149=20) add up to 61, not exactly 100 (this tool's assumption: no tolerance is published).
+    what is wrong: The percentages in fields 148-149 (148=41, 149=20) add up to 61, not exactly 100 (this tool's assumption: this code's published control states no tolerance).
     fix: Correct the percentages so that they add up to exactly 100. A field left out counts as 0.
   record 3 AIF - Fund 1 | CAF-111 | field 150-151 | CONTENT ERROR | AIFCompleteDescription/AIFIndividualInfo/RiskProfile/CounterpartyRiskProfile/TradingClearingMechanism/TradedDerivatives
-    what is wrong: The percentages in fields 150-151 (150=0, 151=5.41) add up to 5.41, not exactly 100 (this tool's assumption: no tolerance is published).
+    what is wrong: The percentages in fields 150-151 (150=0, 151=5.41) add up to 5.41, not exactly 100 (this tool's assumption: this code's published control states no tolerance).
     fix: Correct the percentages so that they add up to exactly 100. A field left out counts as 0.
 
 21 of 183 published codes checked in full, 0 in part, 0 enforced by the ESMA schema (each shown by a fixture), 162 not checked (34 of them need reference data held by the regulator)
