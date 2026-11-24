@@ -1,0 +1,175 @@
+fund-report-preflight: acceptance check (round 2 plan, section (d) step 11; spec section 9)
+
+Run on 2026-11-24 by the acceptance agent on this Windows 11 machine, JDK 26.0.1 (from java -version), against
+commit f432c0f with a clean working tree and no git remote. Every figure below was printed by a command run in this
+step, except the demo timing figures of criterion 2, which are read from evidence/timings.txt as the plan says.
+Commands ran from the repo root in PowerShell unless marked Git Bash. Criterion 18 ran in a fresh git clone in a
+scratch folder, deleted afterwards. One Maven build ran at a time.
+
+The grep patterns for dashes, wording tokens and company names run from the spec and are not written here (R2-D35).
+
+Result: 24 PASS, 1 FAIL (criterion 2, the demo time), 1 CUT (criterion 12). Of the passes, criterion 5 has its
+RANK part cut and criterion 9 has no SCHEMA code to check. Criterion 2 is on the stop line, so the stop line is
+not fully met.
+
+
+1. PASS
+   .\mvnw.cmd -B verify: exit 0, BUILD SUCCESS, Total time 01:24 min
+   Tests run: 99, Failures: 0, Errors: 0, Skipped: 1
+   The one skipped test is preflight.rules.InceptionDateTest (@Disabled, the hand-written slot for CAF-011).
+
+2. FAIL (the demo time; exit code and header pass)
+   .\demo.cmd, run once: exit 0. First line:
+   FUND REPORT PRE-FLIGHT | AIFMD Annex IV XML, ESMA XSD v1.2 | offline, submits nothing | not affiliated with ESMA
+   or the Central Bank of Ireland, not a compliance tool
+   Last line: Written: report/preflight.txt. demo.cmd runs only the JDK source launcher (tools\JavaCheck.java, then
+   src\main\java\preflight\Main.java), no Maven.
+   Timing, from evidence/timings.txt (DevOps step, clean clone of cb70b2a, protocol of R2-D28):
+     baseline median 2.295 s (java Hello.java, runs 2.295, 2.293, 2.594 s)
+     demo median 32.667 s (runs 28.916, 32.791, 32.667 s)
+     the demo median is over 30 s and over 10 times the baseline (22.950 s); it is under the 120 s hard limit
+     timings.txt records Result: FAIL, and its profile puts the time in the source launcher compiling the main
+     sources, with no socket read or write recorded.
+   This step's single run took 42.6 s by a .NET Stopwatch. It is not a protocol figure and is not used for the
+   verdict; it does not change it.
+
+3. PASS
+   java src\main\java\preflight\Main.java check samples\demo\demo-fund-with-findings.xml: exit 1, verdict
+   FAILS 4 PUBLISHED CHECKS (21 of 183 published codes checked; see COVERAGE.md)
+   java src\main\java\preflight\Main.java check samples\demo\demo-fund-clean.xml samples\demo\demo-manager-clean.xml:
+   exit 0, both NO FINDINGS IN THE CHECKS RUN
+
+4. PASS
+   .\mvnw.cmd -B -Dtest=BaseFilingTest test: exit 0, Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+
+5. PASS (RANK part cut, DECISIONS.md D11 item 2)
+   .\mvnw.cmd -B -Dtest=PairedFixtureTest test: exit 0, Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+   It printed 6 rows as "kept for a later build", all RANK codes: CAF-055 (76), CAF-072 (108), CAF-083 (117),
+   CAF-118 (165, two fixtures), CAF-124 (171).
+   .\mvnw.cmd -B -Dtest=FieldMapTest test: exit 0, Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+   catalogue/cofire.csv holds one pair: CAF-133 with CAF-204 on 211-217.
+
+6. PASS
+   .\mvnw.cmd -B -Dtest=SumBoundaryTest test: exit 0, Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+   The test table includes 211-217 at 99.5 (CAF-133 only), at 98 (CAF-133 and CAF-204), 33.33 + 33.33 + 33.34
+   (no finding), 33.33 x 3 (CAF-057 at 99.99), and CAF-084 at 0 and at 100 (no finding) and at 99.99 and 0.01
+   (finding).
+
+7. PASS
+   .\mvnw.cmd -B -Dtest=LeiTest test: exit 0, Tests run: 3, Failures: 0, Errors: 0, Skipped: 0. Printed:
+   LeiTest: 1440 same-class substitutions, all fail; 10 of 1360 cross-class substitutions pass
+   and the ten, for example 549300W2Q8V34SY8MT83 position 10 8 to M: 549300W2QMV34SY8MT83
+   .\mvnw.cmd -B -Dtest=IsinTest test: exit 0, Tests run: 4, Failures: 0, Errors: 0, Skipped: 0. Printed:
+   IsinTest: adjacent swaps in EUFR01069954 that still pass: [1-2 UEFR01069954, 2-3 EFUR01069954, 3-4 EURF01069954]
+
+8. PASS
+   .\mvnw.cmd -B -Dtest=XmlSecurityTest test: exit 0, Tests run: 10, Failures: 0, Errors: 0, Skipped: 0
+   The test expects "refused: DOCTYPE not allowed" for both DOCTYPE fixtures, and for the external include a message
+   naming http://schemas.example.invalid/never-fetched.xsd.
+
+9. PASS (no code has SCHEMA status: the schema evidence fixtures were cut, DECISIONS.md D11 item 3)
+   .\demo.cmd coverage: exit 0, printed the summary line
+   21 of 183 published codes checked in full, 0 in part, 0 enforced by the ESMA schema (each shown by a fixture),
+   162 not checked (34 of them need reference data held by the regulator)
+   The command output equals COVERAGE.md (diff with line endings stripped: no difference).
+   .\mvnw.cmd -B -Dtest=CoverageTest test: exit 0, Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+   .\mvnw.cmd -B -Dtest=SumFieldMembershipTest test: exit 0, Tests run: 1, Failures: 0, Errors: 0, Skipped: 0.
+   Printed: SumFieldMembershipTest: changes at own paths 50, at look-alikes 4
+
+10. PASS
+   java tools\CatalogueCheck.java C:\scratch\round2-sources\data-reporting\cbi\caf-cam-errors-csv: exit 0
+   MATCH: 279 rows of code, field ID and severity agree
+
+11. PASS
+   .\mvnw.cmd -B -Dtest=VerdictTest test: exit 0, Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+   The test checks the four severity labels, the singular FAILS 1 PUBLISHED CHECK, and the five phrases spec
+   section 5.4 forbids over the demo report, a check of every file in fixtures/codes and the coverage table.
+
+12. CUT
+   The findings CSV is item 1 of the spec's cut order, applied at the size checkpoint (DECISIONS.md D11 item 1).
+   There is no FindingsCsvTest under src/test, so the command was not run.
+
+13. PASS
+   .\demo.cmd counts, .\demo.cmd sample verdicts and .\demo.cmd sample findings: exit 0 each. The verdicts,
+   findings and counts outputs equal the README code blocks (diff: no difference), and the coverage summary line
+   equals the README coverage block.
+   .\mvnw.cmd -B -Dtest=ReadmeBlocksTest test: exit 0, Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+   .\mvnw.cmd -B -Dtest=ReadmeFirstScreenTest test: exit 0, Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+
+14. PASS
+   .\mvnw.cmd -B "-Dtest=Ascii*Test" test: exit 0, Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+   .\mvnw.cmd -B -Dtest=FixturePathCaseTest test: exit 0, Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+   .\mvnw.cmd -B -Dtest=DeterminismRulesTest test: exit 0, Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+   .\mvnw.cmd -B -Dtest=FixtureLimitsTest test: exit 0, Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+   AsciiSourceTest exempts exactly the three files under schema/esma-v1.2 ending .xsd (its EXEMPT list).
+
+15. PASS
+   .\mvnw.cmd -B -Dtest=StructureTest test: exit 0, Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+   .\demo.cmd counts:
+   Java lines (non-blank, non-comment, src/main, src/test and tools): 3247 in 65 files (cap 3250)
+   Longest line: 120 characters at src/main/java/preflight/report/TextReport.java:57 (limit 120)
+   Largest class: 149 lines in src/test/java/preflight/rules/PairedFixtureTest.java (limit 200)
+
+16. PASS
+   .\mvnw.cmd -B -Dtest=SyntheticLabelTest test: exit 0, Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+
+17. PASS (Git Bash)
+   The regulator file-name pattern check over git ls-files printed nothing (0 lines), and the check for the
+   spreadsheet and the saved CBI source files printed nothing (0 lines).
+
+18. PASS (Git Bash, fresh git clone of f432c0f in a scratch folder, deleted afterwards)
+   bash ./mvnw -B verify: exit 0, BUILD SUCCESS, Tests run: 99, Failures: 0, Errors: 0, Skipped: 1, Total time
+   01:45 min
+   bash ./demo.sh: exit 0, first line the header of criterion 2, last line Written: report/preflight.txt
+   git status in the clone afterwards: no change to a tracked file.
+
+19. PASS (Git Bash)
+   git ls-files -s mvnw demo.sh:
+     100755 f187300f689755ba277101d80cabe6516d791b50 0	demo.sh
+     100755 bd8896bf2217b46faa0291585e01ac1a3441a958 0	mvnw
+   git ls-files --eol samples/demo fixtures catalogue mvnw demo.sh: 74 files, all i/lf and w/lf
+   git ls-files --eol schema samples/esma: 7 files, all i/crlf, w/crlf and attr/-text
+   git ls-files --eol demo.cmd mvnw.cmd: both i/lf, w/crlf, attr/text eol=crlf
+
+20. PASS (checked in the file; the five runs and the cold build were not rerun here)
+   evidence/timings.txt holds: five green .\mvnw.cmd -B verify runs (each Tests run: 99, Failures: 0, Errors: 0,
+   Skipped: 1); a cold-cache build on a folder that held 0 items (exit 0, BUILD SUCCESS, 193 downloads from Maven
+   Central); and the demo timing protocol figures (free memory 845656 KB, three baseline runs, three demo runs, both
+   medians and the result FAIL).
+   The cold folder was C:\scratch\fund-report-preflight-cold-repo (plan step 9's name), not the spec's
+   C:\scratch\fund-cold-repo. DECISIONS.md C1 records this; both are empty scratch folders.
+
+21. PASS (Git Bash)
+   The em dash and en dash check of the spec, with the schema folder excluded, printed nothing.
+
+22. PASS (Git Bash)
+   The company-name check over the tree printed nothing, and the company-name check over every commit message
+   (git log --format=%B, 17 commits before this one) printed nothing.
+
+23. PASS (Git Bash)
+   The wording-token check over README.md, COVERAGE.md, NOTICE.md, catalogue, oracle and evidence printed nothing.
+   It was run again after this file was written, and still printed nothing.
+
+24. PASS (Git Bash)
+   git ls-files for Python, JavaScript and TypeScript files, package.json and a cheat sheet file printed nothing.
+   grep -c "<dependency>" pom.xml printed 1.
+   The reflection check over src printed nothing.
+
+25. PASS
+   java tools\JavaCheck.java: exit 0.
+   LICENSE, NOTICE.md, COVERAGE.md, DECISIONS.md, schema/esma-v1.2/SOURCE.md, samples/esma/SOURCE.md and
+   .github/workflows/ci.yml exist and are tracked.
+   NOTICE.md and both SOURCE.md files each contain "not endorsed by ESMA" once.
+   NOTICE.md gives, for catalogue/fields.csv, the two disclaimer sentences of ESMA's saved legal notice
+   (C:\scratch\round2-sources\data-reporting\esma-aifmd-it-guidance-rev6\esma-legal-notice.txt) word for word,
+   with ASCII quotes.
+   DECISIONS.md holds the checkpoint line count (D11: 2419 lines at commit 119eec1), the base filing sizes (D2:
+   13,599 and 2,584 bytes, the same as wc -c on the files now), the oracle step record (O1 to O3, copy-back commit
+   c2f193c) and the disagreement log (no entries).
+
+26. PASS
+   C:\Users\Alex\ObsidianVault\claude-memory\35-job-targeted-projects\cheat-sheets\fund-report-preflight.md exists
+   with the vault frontmatter, an H1 and a Last updated line, and has a heading for each item of spec section 13:
+   what it does, where it came from, the Annex IV primer, the core walk of SecureXml, SchemaSet, SumRule, Lei and
+   Verdict, three stories, questions that will hurt, the role statement, say this only after you have done it, and
+   drills. Its drill 2 differs from the spec's and says why.
