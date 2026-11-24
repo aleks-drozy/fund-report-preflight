@@ -1,4 +1,4 @@
-/** Run by demo.cmd and demo.sh before the demo. A single file, so it also starts on JDK 11 to 21. */
+/** Run by demo.cmd and demo.sh before they compile the demo. A single file, so it also starts on JDK 11 to 21. */
 public class JavaCheck {
     public static void main(String[] args) {
         int found = Runtime.version().feature();
