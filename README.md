@@ -34,10 +34,14 @@ FINDINGS samples/demo/demo-fund-with-findings.xml
     fix: Correct the percentages so that they add up to exactly 100. A field left out counts as 0.
 ```
 
-What this shows: preparing and reviewing regulatory reports, and data quality checks traced to the regulator's published codes.
-It also shows plain-English fixes for a customer, Java, XML schema validation and JUnit 5.
+What this shows:
 
-Commissioned by Alex. Researched, chosen, designed, written and tested by AI agents.
+- Preparing and reviewing regulatory reports: a verdict for each AIFMD Annex IV file before upload.
+- Data quality checks traced to the regulator's published codes, for a high quality filing process.
+- A plain-English fix for each finding, written for the customer who has to correct the file.
+- Java, XML schema validation and JUnit 5.
+
+Role line, a draft for Alex to confirm: Commissioned by Alex. Researched, chosen, designed, written and tested by AI agents.
 
 ## How to run
 
@@ -54,8 +58,10 @@ Elsewhere, `./demo.sh` and `./mvnw -B verify`. The demo needs JDK 22 or newer. I
 with no Maven build and no network, and writes its report to `report/preflight.txt` in the repo. The scripts find the
 repo's schemas and catalogues themselves, so a file given to `check` or `validate` is read from the folder you are in.
 
-Demo time: pending. The median of three demo runs, beside the median of three `java Hello.java` runs on the same
-machine, comes from `evidence/timings.txt`, which the clean-clone rehearsal writes.
+Demo time, from `evidence/timings.txt` (three runs of each, on one Windows 11 machine):
+demo median 32.667 s, against a `java Hello.java` median of 2.295 s. Almost all of it is the source launcher
+compiling the main sources in memory on every run, as the profile in that file shows. That file records the time as
+over the target this build was held to (at most 30 s, or at most 10 times the baseline) and under its 120 s limit.
 
 `check` takes one or more files and exits 1 when any of them fails the schema or has a content error, 0 when none
 does, and 2 for bad usage or a refused file. `validate <file>` runs the schema check alone.
@@ -79,6 +85,9 @@ Severities are carried exactly as published. How each one affects the verdict is
 
 These verdicts are this tool's own wording. Only the regulator's portal decides whether a filing is accepted.
 
+ESMA's public AIF sample, addressed to FR, fails sum codes CAF-109 and CAF-111 in records 2 and 3, and CAF-129 in
+record 2. `.\demo.cmd` prints those findings as they come out, with the actual values.
+
 ## Coverage
 
 From `.\demo.cmd coverage`:
@@ -101,12 +110,16 @@ one status:
 - Not checked, reason NOT_BUILT: the check could be made on one file but is not built here. The rank family, cut
   for size, is in this group.
 
+Codes checked in full, from `catalogue/codes.csv`: CAF-003, CAF-004, CAF-013, CAF-014, CAF-017, CAF-028, CAF-039,
+CAF-044, CAF-057, CAF-058, CAF-065, CAF-084, CAF-109, CAF-111, CAF-128, CAF-129, CAF-133, CAF-204, CAM-002, CAM-003,
+CAM-007.
+
 ## Numbers
 
 From `.\demo.cmd counts`:
 
 ```
-Java lines (non-blank, non-comment, src/main, src/test and tools): 3237 in 65 files (cap 3250)
+Java lines (non-blank, non-comment, src/main, src/test and tools): 3247 in 65 files (cap 3250)
 Longest line: 120 characters at src/main/java/preflight/report/TextReport.java:57 (limit 120)
 Largest class: 149 lines in src/test/java/preflight/rules/PairedFixtureTest.java (limit 200)
 ```

@@ -1303,6 +1303,46 @@ folder and the log folder were deleted afterwards.
   `./mvnw -B verify`, `./demo.sh`, the Surefire reports uploaded). It has not been run. This rehearsal ran on this
   Windows machine only and does not cover the workflow's Ubuntu leg.
 
+## Docs step
+
+### D16. README from the finished code (technical writer, plan step 10, 2026-11-24)
+
+Spec section 12, checked line by line against the code at commit 2201bf4. The cheat sheet is not part of this step:
+it is a separate agent's step (spec section 17 item 8) and lives in the vault, so nothing of it is in the repo.
+
+- Blocks. `.\demo.cmd sample verdicts`, `.\demo.cmd sample findings` and `.\demo.cmd coverage` printed exactly the
+  blocks the README already held. The `counts` block changed only through this step's test lines (below) and was
+  refreshed from `.\demo.cmd counts`.
+- `COVERAGE.md`. Rewritten with `.\demo.cmd coverage --write COVERAGE.md`; `git status` showed no change, and
+  `CoverageTest` keeps the file equal to the command's output.
+- First screen. "What this shows" is now four bullets in the posting's words, without the employer's name: preparing
+  and reviewing regulatory reports, data quality checks traced to the published codes, plain-English fixes for the
+  customer, Java with XML schema validation and JUnit 5. CI is not in the list. The role line is R2-D38's text word
+  for word, after the words "Role line, a draft for Alex to confirm:".
+- Demo time. The line that said "pending" now gives the two medians from `evidence/timings.txt` (C1), says where the
+  time goes (the source launcher compiling the main sources, from the profile in that file) and that the file
+  records the time as over the build's target and under its 120 s limit. These figures are read from that file, as
+  spec section 12 item 6 asks, not measured again here. `ReadmeBlocksTest` now fails if the README sentence and the
+  two `median` lines of the file disagree, and `FixturePathCaseTest.DATA_FILES` adds `evidence/timings.txt`, which
+  the test opens by a fixed path.
+- Coverage. Spec item 8 asks which codes are checked, so the section lists the codes checked in full, taken from
+  `catalogue/codes.csv` with `awk`. `ReadmeBlocksTest` fails if that list differs from the IMPLEMENTED codes of the
+  catalogue, so CAF-011 moving to IMPLEMENTED (the hand-written slot) will ask for the README to be updated.
+- ESMA's AIF sample. One sentence under the severity table names its findings, from
+  `.\demo.cmd check samples\esma\AIFSample.xml` (exit 1): CAF-109 and CAF-111 in records 2 and 3, CAF-129 in
+  record 2. No count is typed; the verdict block that shows it is drift-tested. The sentence itself has no test,
+  because the cap leaves no lines for one.
+- "How the tests were checked". Every figure it quotes (`SumFieldMembershipTest`, `LeiTest`, `IsinTest`,
+  `SeededCheckDigitTest`) was printed the same by this step's `.\mvnw.cmd -B verify`.
+- Wording checks run on the tree (patterns from the spec, not stored here): no company name, no banned wording token
+  in the files the spec names, no em or en dash outside `schema`, no `CHEAT_SHEET.md`.
+
+Size: `.\demo.cmd counts` printed 3237 Java lines before this step and 3247 after (cap 3250). A first version of the
+test was 3250; it was made shorter (no `Collectors` import, one fewer local) before the build.
+
+Build: `.\mvnw.cmd -B verify` exit 0, BUILD SUCCESS, 99 tests run, 0 failures, 0 errors, 1 skipped
+(`InceptionDateTest`).
+
 ## Disagreement log
 
 No entries. `PairedFixtureTest` and `CoverageTest` ran every row of a built code with no mismatch (D10, D12, D14,
