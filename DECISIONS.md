@@ -1357,3 +1357,26 @@ D15). The six RANK rows are kept for a later build (D11, D15).
   name is not part of the toolchain. No version, plugin or dependency changed; the diff is one line.
 - Decided by the session that ran the round 2 build, after the acceptance step, closing the open item that the
   skeleton, review and acceptance steps left for this decision.
+
+### Orchestrator decision 2026-11-24: the demo runs from compiled classes
+
+- Alex decided that the demo should run from compiled classes, after the acceptance step recorded criterion 2's
+  time as a FAIL (32.667 s median against a 2.295 s baseline, 14.2 to 1). The source launcher compiled all 36 main
+  source files in memory on every run; section 5 of `evidence/timings.txt` found 859 of 861 profile samples in
+  that compiler.
+- `demo.cmd` and `demo.sh` now compile once with `javac --release 21 -encoding UTF-8 -sourcepath src/main/java`
+  into `target/demo-classes` and start `preflight.Main` from there. They compile again when a source file is newer
+  than the last compile (`demo.sh`: `find -newer` against a `.compiled` stamp; `demo.cmd`: `xcopy /D /L` against a
+  copy of the sources in `target/demo-sources`). javac comes with the JDK, so the demo still uses no Maven and no
+  network, as criterion 2 requires.
+- `tools/JavaCheck.java` now runs only before a compile. A later run with a JDK older than 21 on the path stops
+  with Java's own UnsupportedClassVersionError instead of JavaCheck's message. JavaCheck still asks for JDK 22, as
+  the spec's README line does, although the compiled classes need only 21; it is left as it was so that no counted
+  Java line changed.
+- Java changes: the comment above `Main`, and `ReadmeBlocksTest`, which now reads the baseline and demo medians of
+  the last timing in `evidence/timings.txt` (from the last line that starts `Baseline:`) instead of the first, so
+  the README must quote the newest figures. The test was rewritten within the same three counted lines, so `counts`
+  still prints 3247. The output checks and the re-timing are in section 8 of `evidence/timings.txt`: demo median
+  0.988 s against a 0.955 s baseline, PASS. The acceptance record is left as it was, with an addendum pointing here.
+- Decided by Alex and made by the session that ran the round 2 build: commit c085e45 and the docs commit that adds
+  this entry.

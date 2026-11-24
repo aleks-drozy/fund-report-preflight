@@ -60,10 +60,11 @@ and compile again only when a source file has changed. It uses no Maven build an
 to `report/preflight.txt` in the repo. The scripts find the repo's schemas and catalogues themselves, so a file given
 to `check` or `validate` is read from the folder you are in.
 
-Demo time, from `evidence/timings.txt` (three runs of each, on one Windows 11 machine):
-demo median 32.667 s, against a `java Hello.java` median of 2.295 s. Almost all of it is the source launcher
-compiling the main sources in memory on every run, as the profile in that file shows. That file records the time as
-over the target this build was held to (at most 30 s, or at most 10 times the baseline) and under its 120 s limit.
+Demo time, from `evidence/timings.txt` section 8 (three runs of each in a fresh clone, on one Windows 11 machine):
+demo median 0.988 s, against a `java Hello.java` median of 0.955 s. The first of the three runs compiled the sources
+and took 4.571 s; the other two started from the compiled classes. Before this, the demo started through the JDK
+source launcher, which compiled the sources on every run: a 5.941 s median in the same session, and a 32.667 s
+median earlier the same day with the machine short of memory (section 4 of that file, recorded there as a FAIL).
 
 `check` takes one or more files and exits 1 when any of them fails the schema or has a content error, 0 when none
 does, and 2 for bad usage or a refused file. `validate <file>` runs the schema check alone.

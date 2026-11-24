@@ -122,3 +122,51 @@ and an upload of target/surefire-reports (and report/) that runs even when a ste
 
 The workflow has not been run. This rehearsal ran on one Windows 11 machine only, in Git Bash and PowerShell. It
 does not cover the workflow's Ubuntu leg, and it is not a run of the workflow's Windows leg either.
+
+8. Re-timing after the demo moved to compiled classes (commit c085e45, 2026-11-24)
+
+Alex decided that the demo should run from compiled classes (orchestrator decision in DECISIONS.md). demo.cmd and
+demo.sh now compile the main sources once with javac into target/demo-classes and start preflight.Main from there,
+compiling again only when a source file is newer than the last compile. Sections 1 to 7 above are unchanged and
+describe commit cb70b2a.
+
+Run from 14:20:04 to 14:20:31 UTC by the session that ran the round 2 build, in a fresh git clone of commit c085e45
+in C:\scratch\fund-report-preflight-retime, with no Maven build running. Nothing else on the machine was closed.
+Free physical memory before: 1586912 KB; after: 1927276 KB.
+
+Baseline: a one-line Hello.java in C:\scratch\fund-report-preflight-hello\ (not in the repo),
+Measure-Command { java Hello.java }:
+  run 1  0.959 s  exit 0
+  run 2  0.955 s  exit 0
+  run 3  0.827 s  exit 0
+  median 0.955 s
+
+Demo: Measure-Command { .\demo.cmd } in the clone, with no target\demo-classes before run 1:
+  run 1  4.571 s  exit 0   (compiles the main sources, then runs the demo)
+  run 2  0.988 s  exit 0
+  run 3  0.918 s  exit 0
+  median 0.988 s
+
+For comparison, the previous way in the same clone and session,
+Measure-Command { java "-Dpreflight.root=<clone>\." src\main\java\preflight\Main.java }:
+  run 1  5.801 s  exit 0
+  run 2  6.025 s  exit 0
+  run 3  5.941 s  exit 0
+  median 5.941 s
+
+Rule: PASS when the demo median is at most 30 s.
+  demo median 0.988 s is under 30 s; the first run alone, 4.571 s, is also under 30 s
+
+Result: PASS.
+
+The machine was much less loaded than in section 4 (free memory 1.6 GB against 0.8 GB, baseline median 0.955 s
+against 2.295 s). The previous way took a 5.941 s median here against 32.667 s there, so the machine's state
+accounts for most of the section 4 figure. Running from compiled classes removes the in-memory compile from every
+run after the first.
+
+Checks of the change, run in the working copy before the commit: the output of .\demo.cmd and ./demo.sh, and
+report/preflight.txt, were byte-identical to the source launcher's (after removing the byte order mark and carriage
+returns that PowerShell's redirection adds); after one source file's time was moved forward, the next run compiled
+again and the run after it did not; .\demo.cmd nonsense exited 2; .\demo.cmd check run from the samples folder found
+its file. .\mvnw.cmd -B verify: Tests run: 99, Failures: 0, Errors: 0, Skipped: 1, BUILD SUCCESS. git status in the
+clone showed no change after the runs. The scratch folders were deleted afterwards.

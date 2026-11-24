@@ -173,3 +173,8 @@ not fully met.
    what it does, where it came from, the Annex IV primer, the core walk of SecureXml, SchemaSet, SumRule, Lei and
    Verdict, three stories, questions that will hurt, the role statement, say this only after you have done it, and
    drills. Its drill 2 differs from the spec's and says why.
+
+Addendum 2026-11-24, not part of the acceptance step: after this record, Alex decided that the demo should run from
+compiled classes (commit c085e45). Criterion 2's time was measured again in a fresh clone: demo median 0.988 s
+against a java Hello.java baseline median of 0.955 s, PASS (evidence/timings.txt section 8, DECISIONS.md). The
+results above are left as the acceptance step wrote them.

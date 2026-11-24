@@ -16,7 +16,8 @@ import preflight.rules.RuleTesting;
 
 /**
  * Criterion 13: the README's blocks are what the commands print now, its list of codes checked in full is the
- * catalogue's, and its demo time is the two medians in evidence/timings.txt, so a figure that drifts fails the build.
+ * catalogue's, and its demo time is the baseline and demo medians of the last timing in evidence/timings.txt, so a
+ * figure that drifts fails the build.
  */
 class ReadmeBlocksTest {
 
@@ -31,9 +32,9 @@ class ReadmeBlocksTest {
         String full = String.join(", ", RuleTesting.CODES.codes().stream()
                 .filter(code -> RuleTesting.CODES.rowsOf(code).get(0).status() == Status.IMPLEMENTED).toList());
         assertTrue(readme.replace('\n', ' ').contains("full, from `catalogue/codes.csv`: " + full + "."), full);
-        String timings = Files.readString(Path.of("evidence/timings.txt"), StandardCharsets.UTF_8).replace("\r", "");
-        List<String> medians = Pattern.compile("(?m)^ +median (\\S+ s)$").matcher(timings).results()
-                .map(median -> median.group(1)).toList();
+        String all = Files.readString(Path.of("evidence/timings.txt"), StandardCharsets.UTF_8).replace("\r", "");
+        List<String> medians = Pattern.compile("(?m)^ +median (\\S+ s)$").matcher(all.substring(all.lastIndexOf(
+                "\nBaseline:"))).results().map(median -> median.group(1)).toList();
         assertTrue(readme.replace('\n', ' ').contains("demo median " + medians.get(1) + ", against a `java Hello.java`"
                 + " median of " + medians.get(0) + "."), "README.md does not give the timing medians " + medians);
     }
