@@ -1271,6 +1271,38 @@ Left for the orchestrator: R20 (no bound on resource use), R31 (the pom's name, 
 plan's figure), R42 (the note's wording, a spec decision), and the notes of R27 (morning report) and R30 (acceptance
 checker).
 
+## Clean-clone rehearsal
+
+### C1. Clean clone, cold cache, five runs and demo timing (DevOps agent, plan step 9, 2026-11-24)
+
+Run in a fresh `git clone` of commit cb70b2a in `C:\scratch\fund-report-preflight-clone`. The figures are in
+`evidence/timings.txt`, written with an editor as UTF-8. The clone, the cold repository folder, the `Hello.java`
+folder and the log folder were deleted afterwards.
+
+- Nothing broke on the clean clone, so no file was changed to fix one. `bash ./mvnw -B verify` and `bash ./demo.sh`
+  in Git Bash exited 0. The cold-cache build exited 0 with every download from Maven Central. Five
+  `.\mvnw.cmd -B verify` runs in a row were green, each with 99 tests run, 0 failures, 0 errors and 1 skipped, and
+  left no tracked file changed.
+- Cold repository folder name. Plan step 9 names `C:\scratch\<slug>-cold-repo`, and this step's brief named
+  `C:\scratch\fund-report-preflight-cold-repo`, so that folder was used, empty before the run. The spec's criterion 20
+  names `C:\scratch\fund-cold-repo`. Both are empty scratch folders, so the result does not depend on the name.
+- Demo timing: FAIL under the protocol. Baseline median 2.295 s, demo median 32.667 s: over 30 s and over 10 times
+  the baseline (22.950 s), under the 120 s hard limit. The baseline is under 3 s, so the run was checked for a loop
+  or a network call. The same demo run from the Maven-compiled classes took 4.400 s against 26.689 s through the
+  source launcher, and a Flight Recorder run recorded no socket read or write and 859 of 861 execution samples in
+  the in-memory compiler. The time is the source launcher compiling the 36 main source files on every run. No code
+  was changed for the figure, as the protocol says. Whether the demo time criterion is met is left for the
+  orchestrator and the manager.
+- The README's "Demo time: pending" line was not filled in here: the module plan leaves it to the docs step (plan
+  step 10), which takes the medians from `evidence/timings.txt`.
+- Git checks: `mvnw` and `demo.sh` are mode 100755; `samples/demo`, `fixtures`, `catalogue`, `mvnw` and `demo.sh` are
+  `i/lf` and `w/lf`; `schema` and `samples/esma` are `-text` and `i/crlf`; `demo.cmd` and `mvnw.cmd` are `w/crlf`.
+  `fixtures/security/external-include.xsd` shows `attr/-text`, because `*.xsd -text` comes after
+  `fixtures/** text eol=lf` in `.gitattributes`; it is still `i/lf` and `w/lf`, so nothing was changed.
+- Workflow file: the same blob as the skeleton's, and it matches the spec (Ubuntu and Windows, Temurin 25,
+  `./mvnw -B verify`, `./demo.sh`, the Surefire reports uploaded). It has not been run. This rehearsal ran on this
+  Windows machine only and does not cover the workflow's Ubuntu leg.
+
 ## Disagreement log
 
 No entries. `PairedFixtureTest` and `CoverageTest` ran every row of a built code with no mismatch (D10, D12, D14,

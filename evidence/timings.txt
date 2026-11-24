@@ -1,0 +1,124 @@
+fund-report-preflight: clean-clone rehearsal and demo timing (round 2 plan, section (d) step 9)
+
+Run on 2026-11-24 (UTC) by the DevOps agent on this Windows 11 machine, JDK 26.0.1 (from java -version).
+Every figure below was printed by a command run in a fresh git clone of commit cb70b2a in
+C:\scratch\fund-report-preflight-clone. The scratch folders were deleted afterwards.
+
+
+1. Git Bash, in the clone
+
+bash ./mvnw -B verify
+  exit 0, BUILD SUCCESS
+  Tests run: 99, Failures: 0, Errors: 0, Skipped: 1
+  Maven total time 01:18 min
+
+bash ./demo.sh
+  exit 0; the first line is the header with "offline, submits nothing" and "not affiliated with ESMA or the
+  Central Bank of Ireland, not a compliance tool"; the last line is "Written: report/preflight.txt"
+
+
+2. Cold-cache build, PowerShell, in the clone
+
+Folder C:\scratch\fund-report-preflight-cold-repo held 0 items before the run.
+.\mvnw.cmd -B "-Dmaven.repo.local=C:\scratch\fund-report-preflight-cold-repo" verify
+  exit 0, BUILD SUCCESS
+  Tests run: 99, Failures: 0, Errors: 0, Skipped: 1
+  Maven total time 02:18 min (wall time 160 s)
+  193 "Downloaded from central" lines, every one from https://repo.maven.apache.org
+
+
+3. Five green runs in a row, PowerShell, in the clone (warm cache)
+
+.\mvnw.cmd -B verify, wall time measured with a .NET Stopwatch around the command:
+
+  run 1  exit 0  19.0 s  Tests run: 99, Failures: 0, Errors: 0, Skipped: 1  BUILD SUCCESS
+  run 2  exit 0  15.7 s  Tests run: 99, Failures: 0, Errors: 0, Skipped: 1  BUILD SUCCESS
+  run 3  exit 0  19.8 s  Tests run: 99, Failures: 0, Errors: 0, Skipped: 1  BUILD SUCCESS
+  run 4  exit 0  17.8 s  Tests run: 99, Failures: 0, Errors: 0, Skipped: 1  BUILD SUCCESS
+  run 5  exit 0  20.0 s  Tests run: 99, Failures: 0, Errors: 0, Skipped: 1  BUILD SUCCESS
+
+After the five runs, git status in the clone showed no change to any tracked file.
+
+
+4. Demo timing protocol (R2-D28)
+
+Run from 04:50:11 to 04:51:54 UTC, after the Maven runs above had finished, with no Maven build running and no
+Java process of this session running. Nothing else on the machine was closed.
+
+Free physical memory before, (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory: 845656 KB
+(TotalVisibleMemorySize 7711036 KB). After the six runs: 879032 KB.
+
+Baseline: a one-line Hello.java in C:\scratch\fund-report-preflight-hello\ (not in the repo),
+Measure-Command { java Hello.java }:
+  run 1  2.295 s  exit 0
+  run 2  2.293 s  exit 0
+  run 3  2.594 s  exit 0
+  median 2.295 s
+
+Demo: Measure-Command { .\demo.cmd } in the clone:
+  run 1  28.916 s  exit 0
+  run 2  32.791 s  exit 0
+  run 3  32.667 s  exit 0
+  median 32.667 s
+
+Rule: PASS when the demo median is at most 30 s, or, over 30 s, at most 10 times the baseline median;
+FAIL at 120 s or more.
+  demo median 32.667 s is over 30 s
+  10 times the baseline median is 22.950 s, and the demo median is over that
+  demo median is under the 120 s hard limit
+
+Result: FAIL (ratio 14.2 to 1 against a limit of 10 to 1).
+
+
+5. Investigation of the FAIL (baseline median under 3 s, so it is checked for a loop or a network call)
+
+Each command run once in the clone with Measure-Command, free physical memory 866180 KB at the start:
+  java tools\JavaCheck.java                                                   4.949 s  exit 0
+  java "-Dpreflight.root=." src\main\java\preflight\Main.java demo            26.689 s  exit 0
+  java "-Dpreflight.root=." -cp target\classes preflight.Main demo             4.400 s  exit 0
+  java "-Dpreflight.root=." src\main\java\preflight\Main.java counts          13.125 s  exit 0
+
+The same demo run from the classes Maven compiled takes 4.400 s; run through the source launcher, as demo.cmd
+runs it, it takes 26.689 s. The difference is the launcher compiling the 36 source files under src/main/java in
+memory on every run.
+
+A Flight Recorder run of the source-launcher demo (settings=profile, jdk.SocketRead and jdk.SocketWrite with a
+0 ms threshold), read with the JDK's jfr tool:
+  jdk.SocketRead 0 events, jdk.SocketWrite 0 events
+  861 execution samples, 859 of them inside the in-memory compiler (com.sun.tools.javac frames)
+
+No socket read or write was recorded, and 2 of the 861 samples were outside the compiler, so no loop or network
+wait was found. The time is spent compiling the source. No code was changed for this figure (the protocol says
+builders never change code to chase it).
+
+
+6. Git checks, in the clone
+
+git ls-files -s mvnw demo.sh
+  100755 f187300f689755ba277101d80cabe6516d791b50 0	demo.sh
+  100755 bd8896bf2217b46faa0291585e01ac1a3441a958 0	mvnw
+
+git ls-files --eol samples/demo fixtures catalogue mvnw demo.sh
+  74 files, every one i/lf and w/lf. fixtures/security/external-include.xsd shows attr/-text, because
+  .gitattributes puts "*.xsd -text" after "fixtures/** text eol=lf"; it is still i/lf and w/lf.
+
+git ls-files --eol schema samples/esma
+  7 files, every one i/crlf, w/crlf and attr/-text (the three XSD files, the two ESMA samples and both SOURCE.md
+  files).
+
+git ls-files --eol demo.cmd mvnw.cmd
+  i/lf  w/crlf  attr/text eol=crlf  demo.cmd
+  i/lf  w/crlf  attr/text eol=crlf  mvnw.cmd
+
+git ls-files --eol over the whole tree: 162 files; the only files with i/crlf are the 7 above, all -text.
+
+
+7. Workflow file
+
+.github/workflows/ci.yml has blob 42102671d1f098939ebae2c8856777d60ed8560f, the same blob as the file at the
+skeleton tag it was copied from. Checked against the spec (section 3, "CI file as in the skeleton"): a matrix of
+ubuntu-latest and windows-latest, Temurin 25 through actions/setup-java, ./mvnw -B verify and ./demo.sh in bash,
+and an upload of target/surefire-reports (and report/) that runs even when a step fails.
+
+The workflow has not been run. This rehearsal ran on one Windows 11 machine only, in Git Bash and PowerShell. It
+does not cover the workflow's Ubuntu leg, and it is not a run of the workflow's Windows leg either.
