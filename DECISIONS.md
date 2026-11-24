@@ -1408,3 +1408,15 @@ Verdict APPROVE WITH FIXES. Every finding, and what was done:
 - R8 (minor): section 8 did not say which tree its `verify` run covered. Fixed: c085e45's and eb9a063's.
 - The reviewer's own timing of eb9a063 (baseline median 0.787 s, demo median 0.852 s, PASS) is recorded in
   section 8.
+
+### Re-review of the demo change 2026-11-24 (same reviewer, on 80f767f)
+
+- Verdict APPROVE. R1 to R5, R7 and R8 confirmed fixed by command in the reviewer's own clones (one with a space
+  and parentheses in its path); R6 confirmed as accepted, and the test still fails when the README's median drifts.
+  No new fault from the fixes: the reverse `xcopy` only lists, the move step never failed in about 25 compiles, and
+  the output stayed byte-identical to the source launcher's on 8 commands.
+- One nit, taken: `demo.sh` compares dates only, so a content edit that carries an older date (a date-preserving
+  restore such as `cp -p` or an unzip) is not noticed; `demo.cmd` does notice it. The README said "added, removed
+  or changed" and now says "added, removed or newer than the last compile".
+- Not tested by the reviewer: the GitHub Actions run itself (the Ubuntu leg was approximated with MSYS `dash`), a
+  real JDK older than 22, and a `move` blocked by another program holding a handle on `demo-sources-next`.
