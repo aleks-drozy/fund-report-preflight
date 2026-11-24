@@ -1347,3 +1347,13 @@ Build: `.\mvnw.cmd -B verify` exit 0, BUILD SUCCESS, 99 tests run, 0 failures, 0
 
 No entries. `PairedFixtureTest` and `CoverageTest` ran every row of a built code with no mismatch (D10, D12, D14,
 D15). The six RANK rows are kept for a later build (D11, D15).
+
+### Orchestrator decision 2026-11-24: the pom's display name
+
+- The pom's `<name>` element now reads `Fund Report Pre-flight` instead of the display name copied from the skeleton repo. Until
+  now every Maven build printed the other project's name in its "Building ..." line.
+- Why the edit list did not cover it: spec section 3 keeps the toolchain byte for byte (the wrapper, its
+  properties, and every plugin and dependency version) so that the proven build is not disturbed. The display
+  name is not part of the toolchain. No version, plugin or dependency changed; the diff is one line.
+- Decided by the session that ran the round 2 build, after the acceptance step, closing the open item that the
+  skeleton, review and acceptance steps left for this decision.
