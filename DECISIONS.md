@@ -1380,3 +1380,31 @@ D15). The six RANK rows are kept for a later build (D11, D15).
   0.988 s against a 0.955 s baseline, PASS. The acceptance record is left as it was, with an addendum pointing here.
 - Decided by Alex and made by the session that ran the round 2 build: commit c085e45 and the docs commit that adds
   this entry.
+
+### Review of the demo change 2026-11-24 (separate reviewer, on eb9a063)
+
+Verdict APPROVE WITH FIXES. Every finding, and what was done:
+- R1 (major): `demo.cmd` used `exit /b 3` inside parenthesised blocks with more lines after it, and cmd then exits
+  0, so a failed JDK check or compile looked like success. Fixed in 6e91c3b: labels instead of blocks. A compile
+  error and a failing JDK check now exit 3 (`evidence/timings.txt` section 9).
+- R2 (major): the bare `find` in the stale check resolves to Git's `find.exe` when Git's `usr\bin` comes first on
+  PATH; that reads `/c` as the C: drive and walks it. Fixed: `%SystemRoot%\System32\find.exe`. A repeat run of
+  `demo.cmd` started from Git Bash took 0.639 s.
+- R3 (minor): a deleted source file, a rename that keeps the date (`demo.sh`) and an edit saved during a compile
+  were not noticed, and the README said "only when a source file has changed". Fixed: `demo.sh` keeps the file list
+  in its stamp and writes the stamp before the compile starts; `demo.cmd` copies the sources before the compile,
+  moves the copy into place only after it succeeds, and also checks the other way for removed files. The README now
+  says "when a source file is added, removed or changed".
+- R4 (minor): the README's 5.941 s figure timed `Main.java` alone, not the old `demo.cmd`, which also ran the JDK
+  check; section 8 mixed units. Fixed: section 9 times the old `demo.cmd` itself (6.365 s median) and the README
+  quotes that; section 8 gives memory in KB and says what its comparison timed.
+- R5 (minor): the demo needed a `javac` on PATH, which could be older than the `java` that JavaCheck checked.
+  Fixed: both scripts compile with `java -m jdk.compiler/com.sun.tools.javac.Main`, the same `java`.
+- R6 (minor): `ReadmeBlocksTest` checks only the baseline and demo medians; the first-run time and the comparison
+  figure in that README paragraph are not checked. Accepted: no counted lines are free (3,247 of 3,250) and the
+  checked scope is what it was before the change. If `timings.txt` loses its `Baseline:` lines, the test errors.
+- R7 (minor): JavaCheck's comment said it runs before the demo. Fixed: "before they compile the demo" (a comment,
+  so `counts` is unchanged).
+- R8 (minor): section 8 did not say which tree its `verify` run covered. Fixed: c085e45's and eb9a063's.
+- The reviewer's own timing of eb9a063 (baseline median 0.787 s, demo median 0.852 s, PASS) is recorded in
+  section 8.

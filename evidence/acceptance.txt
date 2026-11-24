@@ -178,3 +178,5 @@ Addendum 2026-11-24, not part of the acceptance step: after this record, Alex de
 compiled classes (commit c085e45). Criterion 2's time was measured again in a fresh clone: demo median 0.988 s
 against a java Hello.java baseline median of 0.955 s, PASS (evidence/timings.txt section 8, DECISIONS.md). The
 results above are left as the acceptance step wrote them.
+After the review fixes (commit 6e91c3b) the demo was timed once more: median 1.006 s against a baseline median of
+0.814 s, PASS (evidence/timings.txt section 9).

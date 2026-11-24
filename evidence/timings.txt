@@ -159,14 +159,66 @@ Rule: PASS when the demo median is at most 30 s.
 
 Result: PASS.
 
-The machine was much less loaded than in section 4 (free memory 1.6 GB against 0.8 GB, baseline median 0.955 s
-against 2.295 s). The previous way took a 5.941 s median here against 32.667 s there, so the machine's state
-accounts for most of the section 4 figure. Running from compiled classes removes the in-memory compile from every
-run after the first.
+The machine was much less loaded than in section 4 (free physical memory 1586912 KB against 845656 KB, baseline
+median 0.955 s against 2.295 s). Starting Main.java through the source launcher took a 5.941 s median here, against
+a 32.667 s median for the whole demo there, so the machine's state accounts for most of the section 4 figure. That
+comparison times Main.java alone, without the JDK check the old demo.cmd also ran first; section 9 times the old
+demo.cmd itself. Running from compiled classes removes the in-memory compile from every run after the first.
 
 Checks of the change, run in the working copy before the commit: the output of .\demo.cmd and ./demo.sh, and
 report/preflight.txt, were byte-identical to the source launcher's (after removing the byte order mark and carriage
 returns that PowerShell's redirection adds); after one source file's time was moved forward, the next run compiled
 again and the run after it did not; .\demo.cmd nonsense exited 2; .\demo.cmd check run from the samples folder found
-its file. .\mvnw.cmd -B verify: Tests run: 99, Failures: 0, Errors: 0, Skipped: 1, BUILD SUCCESS. git status in the
-clone showed no change after the runs. The scratch folders were deleted afterwards.
+its file. .\mvnw.cmd -B verify, run on the trees committed as c085e45 and as eb9a063: Tests run: 99, Failures: 0,
+Errors: 0, Skipped: 1, BUILD SUCCESS both times. git status in the clone showed no change after the runs. The
+scratch folders were deleted afterwards.
+
+Independent check by a separate reviewer, in its own fresh clone of eb9a063 from 14:30:04 to 14:30:13 UTC (free
+physical memory 1458472 KB before): baseline runs 0.819, 0.781 and 0.787 s, median 0.787 s; demo runs 3.999 s
+(compiling), 0.852 and 0.835 s, median 0.852 s; PASS. The reviewer also timed the old demo.cmd of 22b2e53: a
+6.293 s median, against 5.606 s for Main.java alone in the same session. Its review found two faults in demo.cmd,
+fixed in 6e91c3b and timed again in section 9.
+
+
+9. Re-timing after the review fixes (commit 6e91c3b, 2026-11-24)
+
+A separate reviewer found that demo.cmd at c085e45 left the exit code at 0 after a failed JDK check or compile,
+and that its bare find could resolve to Git's find.exe and walk the whole drive. Commit 6e91c3b fixes both and
+compiles with the java that JavaCheck checked. This timing replaces section 8's as the README's figure.
+
+Run from 14:59:52 to 15:00:20 UTC by the session that ran the round 2 build, in a fresh git clone of commit 6e91c3b
+in C:\scratch\fund-report-preflight-retime, with no Maven build running. Nothing else on the machine was closed.
+Free physical memory before: 1118664 KB; after: 1190364 KB.
+
+Baseline: a one-line Hello.java in C:\scratch\fund-report-preflight-hello\ (not in the repo),
+Measure-Command { java Hello.java }:
+  run 1  0.817 s  exit 0
+  run 2  0.798 s  exit 0
+  run 3  0.814 s  exit 0
+  median 0.814 s
+
+Demo: Measure-Command { .\demo.cmd } in the clone, with no target\demo-classes before run 1:
+  run 1  4.137 s  exit 0   (compiles the main sources, then runs the demo)
+  run 2  1.006 s  exit 0
+  run 3  0.956 s  exit 0
+  median 1.006 s
+
+For comparison, the demo.cmd of 22b2e53 (the JDK check, then Main.java through the source launcher), saved as
+old-demo.cmd in the clone root for these runs and removed afterwards, Measure-Command { .\old-demo.cmd }:
+  run 1  6.499 s  exit 0
+  run 2  6.365 s  exit 0
+  run 3  6.302 s  exit 0
+  median 6.365 s
+
+Rule: PASS when the demo median is at most 30 s.
+  demo median 1.006 s is under 30 s; the first run alone, 4.137 s, is also under 30 s
+
+Result: PASS.
+
+Checks of 6e91c3b in a separate scratch clone (PowerShell for demo.cmd, Git Bash for demo.sh): a compile error
+exits 3, and 3 again on the next run, so the broken output is not reused; a failing JDK check exits 3; a deleted
+source file, a renamed one (demo.sh) and a new file with an old date each make the next run compile again; an
+unchanged tree does not. demo.cmd started from Git Bash, where Git's find.exe is first on PATH, finished a repeat
+run in 0.639 s. In the working copy, the output of demo.cmd and report/preflight.txt were byte-identical to the
+source launcher's on the compiling run and on a repeat run. git status in the timing clone showed no change after
+the runs. The scratch folders were deleted afterwards.
