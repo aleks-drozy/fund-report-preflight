@@ -24,8 +24,8 @@ import preflight.xml.SchemaSet;
 import preflight.xml.SecureXml;
 
 /**
- * Command line entry point. The demo scripts start this file with the JDK source launcher and name the repo root in
- * the property preflight.root, so files given to check and validate are found from the folder the user is in.
+ * Command line entry point. The demo scripts run it from classes compiled with javac and name the repo root in the
+ * property preflight.root, so files given to check and validate are found from the folder the user is in.
  */
 public final class Main {
 

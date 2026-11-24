@@ -54,9 +54,11 @@ On Windows:
 .\mvnw.cmd -B verify
 ```
 
-Elsewhere, `./demo.sh` and `./mvnw -B verify`. The demo needs JDK 22 or newer. It runs on the JDK source launcher
-with no Maven build and no network, and writes its report to `report/preflight.txt` in the repo. The scripts find the
-repo's schemas and catalogues themselves, so a file given to `check` or `validate` is read from the folder you are in.
+Elsewhere, `./demo.sh` and `./mvnw -B verify`. The demo needs JDK 22 or newer. Its first run compiles the main
+sources once with `javac`, which comes with the JDK, into `target/demo-classes`; later runs start from those classes
+and compile again only when a source file has changed. It uses no Maven build and no network, and writes its report
+to `report/preflight.txt` in the repo. The scripts find the repo's schemas and catalogues themselves, so a file given
+to `check` or `validate` is read from the folder you are in.
 
 Demo time, from `evidence/timings.txt` (three runs of each, on one Windows 11 machine):
 demo median 32.667 s, against a `java Hello.java` median of 2.295 s. Almost all of it is the source launcher
