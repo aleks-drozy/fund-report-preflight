@@ -1473,9 +1473,9 @@ Verdict APPROVE WITH FIXES. Every finding, and what was done:
   effect ("the cut order is applied now", `oracle/NOTES.md` section 3), and in the demo's own output ("applied to a
   filing addressed to", from `TextReport.java` line 45 and pinned by `src/test/resources/demo-report.txt`), which
   must stay byte for byte. "plan" is the build plan or the plan kept outside this repo.
-- The company-name check found only the ESMA field name "share class Bloomberg code" (CAF-021, field 38) in
-  `catalogue/codes.csv` and `COVERAGE.md`. It is part of the subject, ESMA's field list, and both files are written
-  from the catalogue the code reads, so neither is edited.
+- A company-name check over every tracked file matched only one ESMA field name, which is part of the subject
+  (CAF-021, field 38), in `catalogue/codes.csv` and `COVERAGE.md`. The code reads the first and writes the second
+  from it, so neither is edited.
 - Left as recorded: acceptance criterion 24, which checked that no cheat sheet file is tracked, and D16's last
   bullet, which records the same check. Each is still true.
 - Kept, with Alex to decide: the role line of the README and the lead-in above it that marks it a draft, and the
@@ -1564,3 +1564,27 @@ rewritten or squashed before any push, since it still holds the build plan and t
 since commit ids in this file and the evidence would then break; a first run of the workflow, on a private copy
 first, before the README Limits line about it changes; the pom's group id (P2); and whether ESMA's terms, as
 `NOTICE.md` gives them, allow the schema, the samples and `catalogue/fields.csv` to be published with the code.
+
+### P7. Checks after the pass (2026-11-26)
+
+- Run in the repo after P1 to P6 were committed, one run at a time, `MAVEN_OPTS` `-Xmx512m`:
+  1. `.\mvnw.cmd -B "-DargLine=-Xmx512m" clean verify`: BUILD SUCCESS, `Tests run: 99, Failures: 0, Errors: 0,
+     Skipped: 1`, the same as before the pass. The skipped test is `InceptionDateTest`, and the Surefire report
+     gives the P3 text as its reason. `StructureTest`, `ReadmeBlocksTest`, `ReadmeFirstScreenTest`,
+     `AsciiSourceTest` and `AsciiOutputTest` passed.
+  2. `.\demo.cmd`: exit 0. The `clean` had removed the compiled demo classes, so this run compiled them first. Its
+     output equals the output saved before the pass, byte for byte (`fc /b`), and so does the report it writes,
+     `report/preflight.txt`.
+  3. `.\demo.cmd counts`: the same bytes as before the pass (`fc /b`), 3247 counted lines in 65 files (cap 3250).
+- The publish wording check, a company-name check and a check for both dashes, with the patterns typed on the
+  command line only, over every tracked file outside `schema/`: no match apart from the ordinary words P2 lists,
+  the ESMA field name P2 names and the record of the removed file in P1. Every file this pass touched holds ASCII
+  only. Each new commit message was read back with `git log --format=%B` and checked the same way.
+- One P2 bullet was reworded in the commit that adds this entry, so that it no longer names the company in that
+  ESMA field name; what it records is unchanged.
+- `git remote -v` prints nothing. The repo has no tag, and none was added.
+- Free memory was read before every Maven, demo and java run of this pass, against a floor of 1,536 MB: 2901, 2875
+  and 2896 MB before the three runs before any edit, and 2839 MB before the P3 counts run. Before the checks above
+  the first reading was 1485 MB, so the run waited; a reading two minutes later gave 2037 MB, then 2051, 1964 and
+  2032 MB before the three runs. Every reading is in `C:\scratch\round4-memory.log`, outside the repo. A last
+  `.\mvnw.cmd -B verify` ran after this entry was committed.
