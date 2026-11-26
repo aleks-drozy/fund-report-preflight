@@ -1479,4 +1479,19 @@ Verdict APPROVE WITH FIXES. Every finding, and what was done:
 - Left as recorded: acceptance criterion 24, which checked that no cheat sheet file is tracked, and D16's last
   bullet, which records the same check. Each is still true.
 - Kept, with Alex to decide: the role line of the README and the lead-in above it that marks it a draft, and the
-  pom's group id `portfolio`, taken unchanged from the skeleton (B1). This pass changes no build file.
+  pom's group id `portfolio`, taken unchanged from the skeleton (B1). This pass leaves `pom.xml` as it is.
+
+### P3. The drill test message names no missing file (2026-11-26)
+
+- The `@Disabled` text of `InceptionDateTest`, the one skipped test, named Alex and pointed readers at a cheat
+  sheet that is not in the repo. Only the string literal changed, to "A practice exercise left unimplemented on
+  purpose.", split over the same two lines as before ("A practice exercise left " on line 16,
+  `+ "unimplemented on purpose."` on line 17), so no counted line was added or removed. No other change: the
+  Javadoc above it, which names CAF-011 and its two fixtures, and the test body are as they were, and CAF-011 is
+  still `NOT_BUILT` in `catalogue/codes.csv`.
+- `.\demo.cmd counts` after the edit printed the same bytes as before the pass (`fc /b`): 3247 counted lines in 65
+  files, longest line 120 characters, largest class 149 lines, so the README numbers block and its drift test
+  still hold. Free memory was read before the run.
+- D10, which says the test is disabled with the message of spec section 11, and `evidence/acceptance.txt`
+  criterion 1, which calls the skipped class the hand-written slot for CAF-011, record their own steps and are left
+  as they are.

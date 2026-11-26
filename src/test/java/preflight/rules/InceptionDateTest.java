@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 class InceptionDateTest {
 
     @Test
-    @Disabled("Left for Alex to write by hand: CAF-011, inception date after the period start, a Warning. "
-            + "See the cheat sheet, drill 1.")
+    @Disabled("A practice exercise left "
+            + "unimplemented on purpose.")
     void anInceptionDateAfterThePeriodStartIsAWarning() {
         fail("not written yet");
     }
