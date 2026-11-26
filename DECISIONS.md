@@ -1521,3 +1521,10 @@ Verdict APPROVE WITH FIXES. Every finding, and what was done:
   section 3 asked for the CI file as in the skeleton). Each records the file as it was then and is left as
   recorded.
 - The workflow has still never run. README Limits says so, and that line changes only after a first green run.
+
+### P5. README Limits name the declined R20 (2026-11-26)
+
+- R20 under "Review findings 2026-11-23" was declined, because neither fix fits in the lines left under the cap,
+  and the README did not say so. Its Limits section now has one line more: there is no bound on what one file may
+  use, so a very large invalid file can use a lot of memory and print one line per schema error. Markdown only: no
+  code or test changed. The README tests (`ReadmeBlocksTest`, `ReadmeFirstScreenTest`) ran in the checks of P7.

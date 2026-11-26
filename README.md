@@ -190,6 +190,8 @@ Findings are sorted by file, record, code and field, and each file gets a verdic
   is checked as exact.
 - Only XML 1.0 files are read. Text taken from a file (names, member states, schema messages) is printed with each
   character outside printable ASCII shown as `?`.
+- No bound on what one file may use: a very large invalid file can use a lot of memory and print one line per
+  schema error (review finding R20 in `DECISIONS.md`, declined for lack of room under the line cap).
 - The format may change in H1 2029 at the earliest (ESMA's final report on integrated reporting, May 2026).
 - Rule set dated: ESMA's IT technical guidance revision 6, XSD v1.2, and the Central Bank of Ireland code list as
   read on 2026-11-22.
