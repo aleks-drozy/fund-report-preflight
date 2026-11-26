@@ -1528,3 +1528,39 @@ Verdict APPROVE WITH FIXES. Every finding, and what was done:
   and the README did not say so. Its Limits section now has one line more: there is no bound on what one file may
   use, so a very large invalid file can use a lot of memory and print one line per schema error. Markdown only: no
   code or test changed. The README tests (`ReadmeBlocksTest`, `ReadmeFirstScreenTest`) ran in the checks of P7.
+
+### P6. The open items, restated with their state on 2026-11-26
+
+Earlier entries leave items for the manager, for the orchestrator or for Alex, and the review findings section ends
+on a list "left for the orchestrator". Their state after this pass:
+
+1. R20, no bound on what one file may use: still declined in the code, for the reason R20 gives. README Limits now
+   says so (P5).
+2. R31, the pom's display name: done by "Orchestrator decision 2026-11-24: the pom's display name" above, commit
+   `22b2e53`. The pom's `<name>` is `Fund Report Pre-flight`. That decision also closes B1's open item on the same
+   name.
+3. R33, the figure in the private notes: settled there, where the claim was corrected to the three published checks
+   the demo prints for ESMA's AIF sample (R2-D42). Nothing in the repo changed for it.
+4. R42, the wording of the verdict note after a schema failure and on manager files: unchanged. Spec section 5.4
+   fixes that wording, no change to it is recorded, and the note reads as before.
+5. R27's note, the author field of every commit: unchanged (B2). History is not rewritten, and no email address is
+   written into the repo. Alex decides before any push.
+6. R30's note to the acceptance checker: kept. `evidence/acceptance.txt` says the patterns run from the spec and
+   are not written there, and this pass wrote none into the repo or into a commit message.
+7. C1's open question, whether the demo time criterion is met: settled by "Orchestrator decision 2026-11-24: the
+   demo runs from compiled classes" above and the re-timing in sections 8 and 9 of `evidence/timings.txt`, both
+   PASS. The acceptance record keeps its FAIL, with the addendum under it.
+8. The budget overruns that D7, D8, D9 and D10 left for the manager: settled at the size checkpoint, D11, where the
+   cut order was applied. Every later step stayed under the hard cap of 3,250, which `StructureTest` enforces (3247
+   now).
+9. R6 of the demo review, the README timing figures that `ReadmeBlocksTest` does not check: still accepted, for the
+   reason given there (3 counted lines are left under the cap).
+10. CAF-011 is still the empty hand-written slot, with a disabled test (P3) and its two fixtures kept.
+11. Not yet tested, as the re-review of the demo change says: a run of the workflow itself, a real JDK older than
+    22, and a `move` blocked by another program.
+
+For Alex to decide, none of them done here: the README role line and its draft lead-in; whether the git history is
+rewritten or squashed before any push, since it still holds the build plan and the wording P2 and P3 changed, and
+since commit ids in this file and the evidence would then break; a first run of the workflow, on a private copy
+first, before the README Limits line about it changes; the pom's group id (P2); and whether ESMA's terms, as
+`NOTICE.md` gives them, allow the schema, the samples and `catalogue/fields.csv` to be published with the code.
