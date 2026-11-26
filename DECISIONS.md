@@ -312,10 +312,10 @@ Build with the copied files: `.\mvnw.cmd -B verify` exit 0 on 2026-11-23, BUILD 
 0 errors, 0 skipped. `BaseFilingTest.everyContentFixtureAndDemoFilePassesTheSchema` validates every XML file under
 `fixtures/codes` against XSD v1.2, so the 58 copied files pass the schema in this repo too.
 
-Spec section 8 step 4: `PairedFixtureTest` is module 4 of `docs/BUILD_PLAN.md` and does not exist yet, so no oracle
-row has been run against a rule. The author's readings where the source leaves a point open are in
-`oracle/NOTES.md` section 3 (R1 to R13). Each mismatch found when module 4 runs is settled by the manager as step 4
-says and logged in this file with which side changed. The disagreement log has no entries yet.
+Spec section 8 step 4: `PairedFixtureTest` is module 4 of the build plan (kept outside this repo) and does not
+exist yet, so no oracle row has been run against a rule. The author's readings where the source leaves a point open
+are in `oracle/NOTES.md` section 3 (R1 to R13). Each mismatch found when module 4 runs is settled by the manager as
+step 4 says and logged in this file with which side changed. The disagreement log has no entries yet.
 
 Commit: `test: paired fixtures and co-firing table from the oracle step`. Its hash is recorded in O3, in the commit
 after it.
@@ -381,8 +381,8 @@ Size: `.\demo.cmd counts` printed 888 Java lines before this module and 1293 aft
 `FixturePathCaseTest` 74, `FixtureLimitsTest` 68, `DeterminismRulesTest` 53, `AsciiSourceTest` 51, `RepoFiles` 37,
 `AsciiOutputTest` 23, `StructureTest` 21. Seven classes with their imports and a bad-input test each did not fit
 in 200 lines; this is the smallest version that keeps a failure case for every check with logic of its own. With
-the other budgets in `docs/BUILD_PLAN.md` unchanged the plan now adds up to 2,733 lines before the test engineer,
-above the 2,550 target and 517 under the cap. Left for the manager.
+the other budgets in the build plan (kept outside this repo) unchanged the plan now adds up to 2,733 lines before
+the test engineer, above the 2,550 target and 517 under the cap. Left for the manager.
 
 ### D8. Module 2: filing model and `validate` command (worker, 2026-11-23)
 
@@ -525,8 +525,8 @@ actual values and a plain-English fix.
 Other changes:
 
 - `catalogue/codes.csv`: the 56 rows of the ten SUM codes and the five RANK codes go from IMPLEMENTED to NOT_CHECKED
-  with reason `NOT_BUILT` (`docs/BUILD_PLAN.md`, rules for every module). `git diff --numstat` shows 56 lines
-  changed, and in each only the status and reason columns differ; `rule_id` and the summary stay.
+  with reason `NOT_BUILT` (rules for every module in the build plan, kept outside this repo). `git diff --numstat`
+  shows 56 lines changed, and in each only the status and reason columns differ; `rule_id` and the summary stay.
 - `fixtures/codes/CAF-011/pass-01.xml` and `fail-01.xml` for the hand-written slot: copies of the AIF base with the
   inception date (field 22) set to 2025-09-30 and 2025-10-02, the day before and the day after the base start date
   2025-10-01. Only that line differs from the base (`diff`). Not in `expected.csv`. `InceptionDateTest` is
@@ -585,10 +585,10 @@ Checkpoint figure, run from the repo root in PowerShell at commit 119eec1 with a
 `Java lines (non-blank, non-comment, src/main, src/test and tools): 2419 in 55 files (cap 3250)`
 
 That is 74.4 percent of the 3,250 cap and 319 lines over the checkpoint of 2,100 in spec section 16 (plan step 5:
-over 65 percent of the cap means the cut order is applied now). With the module budgets of `docs/BUILD_PLAN.md` the
-plan added up to 3,179 lines before the test engineer (D10), and every module so far came in over its budget (405
-for 200, 182 for 120, 348 for 260, 596 for 300). So all four items of the cut order are applied now, in the spec's
-order:
+over 65 percent of the cap means the cut order is applied now). With the module budgets of the build plan (kept
+outside this repo) the plan added up to 3,179 lines before the test engineer (D10), and every module so far came in
+over its budget (405 for 200, 182 for 120, 348 for 260, 596 for 300). So all four items of the cut order are applied
+now, in the spec's order:
 
 1. The findings CSV. Module 7 builds no `FindingsCsv`, no `--csv` option and no `report/findings.csv`, and has no
    `FindingsCsvTest`. The text report is kept, and it shows every field of a finding, the element path included,
@@ -1420,3 +1420,29 @@ Verdict APPROVE WITH FIXES. Every finding, and what was done:
   or changed" and now says "added, removed or newer than the last compile".
 - Not tested by the reviewer: the GitHub Actions run itself (the Ubuntu leg was approximated with MSYS `dash`), a
   real JDK older than 22, and a `move` blocked by another program holding a handle on `demo-sources-next`.
+
+## Publish-readiness pass (2026-11-26)
+
+- Run by an AI agent that wrote no module of this repo. The pass builds nothing new: it takes out of the repo what
+  points at the build's private notes, hardens the workflow file and settles the findings left open for it, with no
+  behaviour change. Nothing was pushed, no remote was added, no tag was moved and no history was rewritten.
+- Decision ids such as R2-D28, R2-D35 and R2-D38, plan step numbers such as "plan step 9" or "section (d) step 11",
+  ground rule numbers such as "plan ground rule 29", and "the plan" or "the module plan" refer to the build log, the
+  plan and the module build plan, all kept outside this repo. The build spec, cited by section number throughout
+  this file, is kept outside this repo too.
+- Before any edit, at `1517c72`: `.\mvnw.cmd -B "-DargLine=-Xmx512m" verify` with `MAVEN_OPTS` `-Xmx512m` gave BUILD
+  SUCCESS, `Tests run: 99, Failures: 0, Errors: 0, Skipped: 1`; `.\demo.cmd counts` gave 3247 counted lines in 65
+  files (cap 3250); `.\demo.cmd` exited 0, and its output and `report/preflight.txt` were saved outside the repo for
+  the comparison at the end.
+
+### P1. The build plan is kept outside the repo (2026-11-26)
+
+- `docs/BUILD_PLAN.md`, the module plan the build manager wrote in build step 2, was copied to a private store
+  outside this repo from the committed blob (`git show HEAD:docs/BUILD_PLAN.md` at `1517c72`), with a header added
+  above the copied text. `cmp` of the copied part against the blob found no difference. The file was then removed
+  with `git rm`; `docs/` keeps `FIXTURES_AND_COVERAGE.md`. The plan stays in the git history; whether that history
+  is rewritten before any push is for Alex to decide.
+- Every reference to it was changed, 4 in this file: the oracle step's note that `PairedFixtureTest` is module 4 of
+  the plan, the budgets under D7 and D11, and the `NOT_BUILT` rule under D10. Each now names the build plan, kept
+  outside this repo, and its paragraph was rewrapped. The README, `docs/FIXTURES_AND_COVERAGE.md`, the evidence
+  files and the code never named the file.
