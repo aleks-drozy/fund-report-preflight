@@ -1,4 +1,4 @@
-fund-report-preflight: clean-clone rehearsal and demo timing (round 2 plan, section (d) step 9)
+fund-report-preflight: clean-clone rehearsal and demo timing (plan section (d) step 9)
 
 Run on 2026-11-24 (UTC) by the DevOps agent on this Windows 11 machine, JDK 26.0.1 (from java -version).
 Every figure below was printed by a command run in a fresh git clone of commit cb70b2a in

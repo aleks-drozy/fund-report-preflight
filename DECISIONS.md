@@ -1159,7 +1159,7 @@ Honesty review:
 - R26 (minor, "each demo file" over a table with ESMA's samples). Fixed: "The verdict for each file the demo checks
   (three synthetic files and ESMA's two public samples), ...", 20 words.
 - R27 (minor, the author field of the commits). Logged as B2 in the build log; history and the git configuration are
-  unchanged. For the morning report, in the step report: Alex decides before any push.
+  unchanged. Noted for Alex in the step report: he decides before any push.
 - R28 (minor, D13 worded an agent's check as a person's). Fixed in D13: "Checked by the module 7 worker with one-off commands in
   PowerShell instead".
 - R29 (minor, `docs/FIXTURES_AND_COVERAGE.md`). Fixed: a dated note under the heading (the RANK cut at D11, 21 of the
@@ -1173,7 +1173,7 @@ Honesty review:
   artifactId to change in the pom (B1), so the change needs the orchestrator's or the chair's decision, asked for in
   the step report. Until then the `Building ...` line of a Maven log stays out of every evidence file.
 - R32 (minor, no disagreement log section). Fixed: `## Disagreement log` at the end of this file.
-- R33 (minor, a figure in the vault plan's morning report). Outside the repo, and the vault is read-only for this
+- R33 (minor, a figure in the build's private notes, kept outside this repo). Those notes are read-only for this
   step, so it goes to the orchestrator in the step report. The demo prints `FAILS 3 PUBLISHED CHECKS` for ESMA's AIF
   sample: CAF-109 and CAF-111 in records 2 and 3, and CAF-129 in record 2.
 
@@ -1267,9 +1267,9 @@ bad-input tests of `FixturePathCaseTest`, `DeterminismRulesTest`, `FixtureLimits
 Build: `.\mvnw.cmd -B verify` exit 0, BUILD SUCCESS, 99 tests run, 0 failures, 0 errors, 1 skipped
 (`InceptionDateTest`).
 
-Left for the orchestrator: R20 (no bound on resource use), R31 (the pom's name, needs a decision), R33 (the vault
-plan's figure), R42 (the note's wording, a spec decision), and the notes of R27 (morning report) and R30 (acceptance
-checker).
+Left for the orchestrator: R20 (no bound on resource use), R31 (the pom's name, needs a decision), R33 (the figure
+in the private notes), R42 (the note's wording, a spec decision), and the notes of R27 (for Alex) and R30 (acceptance
+checker). Their state on 2026-11-26 is in P6 of the publish-readiness pass at the end of this file.
 
 ## Clean-clone rehearsal
 
@@ -1308,14 +1308,14 @@ folder and the log folder were deleted afterwards.
 ### D16. README from the finished code (technical writer, plan step 10, 2026-11-24)
 
 Spec section 12, checked line by line against the code at commit 2201bf4. The cheat sheet is not part of this step:
-it is a separate agent's step (spec section 17 item 8) and lives in the vault, so nothing of it is in the repo.
+it is a separate agent's step (spec section 17 item 8) and is kept outside this repo, so nothing of it is here.
 
 - Blocks. `.\demo.cmd sample verdicts`, `.\demo.cmd sample findings` and `.\demo.cmd coverage` printed exactly the
   blocks the README already held. The `counts` block changed only through this step's test lines (below) and was
   refreshed from `.\demo.cmd counts`.
 - `COVERAGE.md`. Rewritten with `.\demo.cmd coverage --write COVERAGE.md`; `git status` showed no change, and
   `CoverageTest` keeps the file equal to the command's output.
-- First screen. "What this shows" is now four bullets in the posting's words, without the employer's name: preparing
+- First screen. "What this shows" is now four bullets, worded as spec section 12 item 4 lists them: preparing
   and reviewing regulatory reports, data quality checks traced to the published codes, plain-English fixes for the
   customer, Java with XML schema validation and JUnit 5. CI is not in the list. The role line is R2-D38's text word
   for word, after the words "Role line, a draft for Alex to confirm:".
@@ -1446,3 +1446,37 @@ Verdict APPROVE WITH FIXES. Every finding, and what was done:
   the plan, the budgets under D7 and D11, and the `NOT_BUILT` rule under D10. Each now names the build plan, kept
   outside this repo, and its paragraph was rewrapped. The README, `docs/FIXTURES_AND_COVERAGE.md`, the evidence
   files and the code never named the file.
+
+### P2. Wording that pointed at the private notes (2026-11-26)
+
+- The publish wording check (the patterns typed on the command line only, never written into the repo) was run
+  over every tracked file outside `schema/`. Apart from the build plan (P1) and the drill message (P3), it found
+  these places, each changed here:
+  1. R27 under "Review findings 2026-11-23" named the private notes as the place for its note. It now says the
+     note went to Alex in the step report.
+  2. R33 named the private notes store and the report kept in it. It now says the figure is in the build's
+     private notes, kept outside this repo. The figure and the demo's output it quotes are unchanged.
+  3. The "Left for the orchestrator" line at the end of the same section named that store and report too, in
+     R33's and R27's brackets. It now names neither, and points at P6, which gives each item's state today.
+  4. D16 said the cheat sheet lives in the private notes store. It now says the cheat sheet is kept outside this
+     repo.
+  5. D16's "First screen" bullet said where the four "What this shows" bullets took their words from. It now says
+     they are worded as spec section 12 item 4 lists them, which is where the build took them from.
+  6. The first line of `evidence/acceptance.txt` and of `evidence/timings.txt` named the round of the private
+     plan. Each now reads "plan section (d) step 11" (or step 9), like the other plan references here.
+  7. `evidence/acceptance.txt` criterion 26 gave the cheat sheet's full path in the private notes store, and
+     listed the nine section names of spec section 13, two of which are the notes' own headings. It now says the
+     cheat sheet exists outside this repo, at the path spec section 13 names, with the frontmatter of its store,
+     an H1 and a Last updated line, and a heading for each of the nine items, and it names seven of them. The
+     recorded result, PASS, is unchanged; the block is one line shorter.
+- Every other match is an ordinary word and is left as it is. "applied" means a cut order or a reading put into
+  effect ("the cut order is applied now", `oracle/NOTES.md` section 3), and in the demo's own output ("applied to a
+  filing addressed to", from `TextReport.java` line 45 and pinned by `src/test/resources/demo-report.txt`), which
+  must stay byte for byte. "plan" is the build plan or the plan kept outside this repo.
+- The company-name check found only the ESMA field name "share class Bloomberg code" (CAF-021, field 38) in
+  `catalogue/codes.csv` and `COVERAGE.md`. It is part of the subject, ESMA's field list, and both files are written
+  from the catalogue the code reads, so neither is edited.
+- Left as recorded: acceptance criterion 24, which checked that no cheat sheet file is tracked, and D16's last
+  bullet, which records the same check. Each is still true.
+- Kept, with Alex to decide: the role line of the README and the lead-in above it that marks it a draft, and the
+  pom's group id `portfolio`, taken unchanged from the skeleton (B1). This pass changes no build file.

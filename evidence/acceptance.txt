@@ -1,4 +1,4 @@
-fund-report-preflight: acceptance check (round 2 plan, section (d) step 11; spec section 9)
+fund-report-preflight: acceptance check (plan section (d) step 11; spec section 9)
 
 Run on 2026-11-24 by the acceptance agent on this Windows 11 machine, JDK 26.0.1 (from java -version), against
 commit f432c0f with a clean working tree and no git remote. Every figure below was printed by a command run in this
@@ -168,11 +168,10 @@ not fully met.
    c2f193c) and the disagreement log (no entries).
 
 26. PASS
-   C:\Users\Alex\ObsidianVault\claude-memory\35-job-targeted-projects\cheat-sheets\fund-report-preflight.md exists
-   with the vault frontmatter, an H1 and a Last updated line, and has a heading for each item of spec section 13:
-   what it does, where it came from, the Annex IV primer, the core walk of SecureXml, SchemaSet, SumRule, Lei and
-   Verdict, three stories, questions that will hurt, the role statement, say this only after you have done it, and
-   drills. Its drill 2 differs from the spec's and says why.
+   The cheat sheet exists outside this repo, at the path spec section 13 names, with the frontmatter of its store,
+   an H1 and a Last updated line, and has a heading for each of the nine items of spec section 13, among them what
+   it does, where it came from, the Annex IV primer, the core walk of SecureXml, SchemaSet, SumRule, Lei and
+   Verdict, three stories, the role statement and drills. Its drill 2 differs from the spec's and says why.
 
 Addendum 2026-11-24, not part of the acceptance step: after this record, Alex decided that the demo should run from
 compiled classes (commit c085e45). Criterion 2's time was measured again in a fresh clone: demo median 0.988 s
