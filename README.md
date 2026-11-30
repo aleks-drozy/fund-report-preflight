@@ -41,7 +41,7 @@ What this shows:
 - A plain-English fix for each finding, written for the customer who has to correct the file.
 - Java, XML schema validation and JUnit 5.
 
-Role line, a draft for Alex to confirm: Commissioned by Alex. Researched, chosen, designed, written and tested by AI agents.
+Commissioned by Alex. Researched, chosen, designed, written and tested by AI agents.
 
 ## How to run
 
