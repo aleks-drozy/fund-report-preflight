@@ -43,7 +43,7 @@ class MainTest {
     @Test
     void checkExitsOneWhenAFileHasAContentErrorZeroWhenNoneDoesAndTwoWhenOneIsRefused(@TempDir Path tmp)
             throws IOException {
-        Run fails = run("check", "samples\\demo\\demo-fund-with-findings.xml");
+        Run fails = run("check", Path.of("samples", "demo", "demo-fund-with-findings.xml").toString());
         assertEquals(1, fails.code());
         assertTrue(fails.lines().get(3).contains(" VALID    FAILS 4 PUBLISHED CHECKS ("), fails.printed());
         assertEquals(0, run("check", "samples/demo/demo-fund-clean.xml", "samples/demo/demo-manager-clean.xml").code());
@@ -121,7 +121,7 @@ class MainTest {
 
     @Test
     void validateExitsZeroWhenTheSchemaFindsNothing() {
-        Run run = run("validate", "fixtures\\base\\aifm-base.xml");
+        Run run = run("validate", Path.of("fixtures", "base", "aifm-base.xml").toString());
         assertEquals(0, run.code());
         String expected = "fixtures/base/aifm-base.xml: AIFM, member state IE, 0 schema errors against ESMA XSD v1.2";
         assertEquals(List.of(TextReport.HEADER, expected), run.lines());

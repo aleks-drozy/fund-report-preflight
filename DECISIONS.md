@@ -1588,3 +1588,16 @@ first, before the README Limits line about it changes; the pom's group id (P2); 
   the first reading was 1485 MB, so the run waited; a reading two minutes later gave 2037 MB, then 2051, 1964 and
   2032 MB before the three runs. Every reading is in `C:\scratch\round4-memory.log`, outside the repo. A last
   `.\mvnw.cmd -B verify` ran after this entry was committed.
+
+### P8. Publishing, and the first workflow run (2026-11-30)
+
+- Alex decided on 2026-11-30 to publish the repo now and to learn it later. The README role line is confirmed as
+  written and its draft lead-in is removed (commit ec87694). History, tags and the author email are left as they
+  are; only `main` is pushed.
+- ESMA's terms: its legal notice allows reproduction with the source acknowledged. `NOTICE.md` and the two
+  `SOURCE.md` files already name ESMA as the source and say the repo is not endorsed by it.
+- The repo went to GitHub as a private copy first. The workflow's first run passed on Windows and failed on Ubuntu:
+  two tests in `MainTest` passed paths written with backslashes (`samples\demo\...` and `fixtures\base\...`), which
+  Linux reads as one file name, so `check` and `validate` refused them with exit code 2. Both now build the path
+  with `Path.of(...)`, which gives each system its own separator. No file under `src/main` changed.
+- `.\mvnw.cmd -B verify` after the change: BUILD SUCCESS, `Tests run: 99, Failures: 0, Errors: 0, Skipped: 1`.
