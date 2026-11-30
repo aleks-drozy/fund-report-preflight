@@ -195,7 +195,8 @@ Findings are sorted by file, record, code and field, and each file gets a verdic
 - The format may change in H1 2029 at the earliest (ESMA's final report on integrated reporting, May 2026).
 - Rule set dated: ESMA's IT technical guidance revision 6, XSD v1.2, and the Central Bank of Ireland code list as
   read on 2026-11-22.
-- Built and run on JDK 26 only. The GitHub Actions workflow file has not been run.
+- Built and run on JDK 26 locally. The GitHub Actions workflow first passed on Ubuntu and Windows on 2026-11-30,
+  after a fix to two tests that wrote Windows paths (`DECISIONS.md` P8).
 
 ## Next step
 

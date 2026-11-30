@@ -1601,3 +1601,5 @@ first, before the README Limits line about it changes; the pom's group id (P2); 
   Linux reads as one file name, so `check` and `validate` refused them with exit code 2. Both now build the path
   with `Path.of(...)`, which gives each system its own separator. No file under `src/main` changed.
 - `.\mvnw.cmd -B verify` after the change: BUILD SUCCESS, `Tests run: 99, Failures: 0, Errors: 0, Skipped: 1`.
+- The workflow then passed on both legs for that commit (6419223), and the repo was made public on 2026-11-30.
+  The README line that said the workflow had not run now says so.
